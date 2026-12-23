@@ -79,6 +79,8 @@ export interface Specimen {
   label: string
   role: string
   bytes: number
+  /** Original file bytes, kept for native-resolution exports. */
+  source?: Blob
   nativeWidth: number
   nativeHeight: number
   w: number

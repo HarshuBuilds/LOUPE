@@ -448,11 +448,39 @@ export function cleanFilename(name: string) {
   return name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()
 }
 
-/** Re-encode raw pixels through a fresh canvas: every EXIF/IPTC/XMP block is gone. */
-export function exportScrubbed(specimen: Specimen) {
-  const canvas = makeCanvas(specimen.w, specimen.h)
+/**
+ * Re-encode raw pixels through a fresh canvas at native resolution: every
+ * EXIF/IPTC/XMP block is gone, while the frame keeps its full detail. Decoding
+ * with `imageOrientation: 'from-image'` applies the EXIF rotation, so a portrait
+ * phone photo exports upright instead of sideways.
+ */
+export async function exportScrubbed(specimen: Specimen) {
+  let source: CanvasImageSource = specimen.work
+  let width = specimen.work.width
+  let height = specimen.work.height
+  let bitmap: ImageBitmap | null = null
+
+  if (specimen.source) {
+    try {
+      bitmap = await createImageBitmap(specimen.source, { imageOrientation: 'from-image' })
+    } catch {
+      try {
+        bitmap = await createImageBitmap(specimen.source)
+      } catch {
+        bitmap = null
+      }
+    }
+    if (bitmap) {
+      source = bitmap
+      width = bitmap.width
+      height = bitmap.height
+    }
+  }
+
+  const canvas = makeCanvas(width, height)
   const ctx = canvas.getContext('2d')!
-  ctx.drawImage(specimen.work, 0, 0)
+  ctx.drawImage(source, 0, 0, width, height)
+  bitmap?.close?.()
   canvas.toBlob(
     (blob) => {
       if (blob) downloadBlob(blob, `${cleanFilename(specimen.filename)}-scrubbed.jpg`)

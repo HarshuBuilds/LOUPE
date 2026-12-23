@@ -860,7 +860,7 @@ export default function LightTable({
       return
     }
 
-    exportScrubbed(specimen)
+    void exportScrubbed(specimen)
     sound.shutter()
     onNotice('METADATA SCRUBBED · CLEAN JPEG DOWNLOADED')
   }

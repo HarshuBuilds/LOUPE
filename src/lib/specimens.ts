@@ -46,6 +46,7 @@ interface CreditsFile {
  */
 interface Prepared {
   canvas: HTMLCanvasElement
+  source: Blob
   w: number
   h: number
   nativeWidth: number
@@ -86,12 +87,14 @@ async function decodeBitmap(
 
 async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
   const bytes = buffer.byteLength
+  const source = new Blob([buffer], { type })
 
   if (opticsWorkerSupported()) {
     try {
       const decoded = await decodeInWorker(buffer, type, MAX_WORKING_EDGE)
       return {
         canvas: canvasFromPixels(decoded.pixels, decoded.width, decoded.height),
+        source,
         w: decoded.width,
         h: decoded.height,
         // The file's own dimensions read better than the resized bitmap's.
@@ -111,7 +114,7 @@ async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
   const header = readImageSize(buffer)
   let bitmap: ImageBitmap
   try {
-    bitmap = await decodeBitmap(new Blob([buffer], { type }), header)
+    bitmap = await decodeBitmap(source, header)
   } catch {
     throw new Error(DECODE_FAILED)
   }
@@ -120,6 +123,7 @@ async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
     const { canvas, w, h } = clampToWorking(bitmap)
     return {
       canvas,
+      source,
       w,
       h,
       // Without a header the resized bitmap is the best size we have.
@@ -161,6 +165,7 @@ async function assemble(input: AssembleInput): Promise<Specimen> {
     w: prepared.w,
     h: prepared.h,
     work: prepared.canvas,
+    source: prepared.source,
     lum: prepared.lum,
     exif: prepared.exif.rows,
     tagCount: prepared.exif.tagCount,
