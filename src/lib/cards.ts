@@ -386,7 +386,16 @@ export function buildReportCard({
     createdAt: Date.now(),
     png: canvas.toDataURL('image/png'),
     canvas,
-    css: `/* ELA report · ${specimen.filename} */`,
+    css: [
+      ':root {',
+      `  --report-gain: ${gain};`,
+      `  --report-region-delta: ${stats.pct.toFixed(2)}%;`,
+      `  --report-p99-delta: ${((stats.p99 / 255) * 100).toFixed(2)}%;`,
+      `  --report-anomaly: ${verdict ? verdict.ratio.toFixed(2) : '1.00'};`,
+      `  --report-overlap: ${Math.round((verdict?.overlap ?? 0) * 100)}%;`,
+      `  --report-verdict: "${matched ? 'SPLICE SIGNATURE DETECTED' : 'NO COMPRESSION ANOMALY'}";`,
+      '}',
+    ].join('\n'),
     json: {
       kind: 'loupe.report',
       specimen: specimen.filename,

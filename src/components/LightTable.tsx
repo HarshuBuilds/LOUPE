@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import {
-  BAYER_8,
   ELA_REFERENCE_GAIN,
   buildElaLayer,
   buildSobelLayer,

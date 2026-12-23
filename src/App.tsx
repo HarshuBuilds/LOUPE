@@ -8,7 +8,7 @@ import ShortcutSheet from './components/ShortcutSheet'
 import { loadSpecimens, specimenFromFile } from './lib/specimens'
 import { exportAllZip } from './lib/cards'
 import { sound } from './lib/soundEngine'
-import type { DitherMode, LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
+import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
