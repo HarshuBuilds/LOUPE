@@ -393,6 +393,7 @@ export function extractPalette(
   const { data, width, height } = image
   const r2 = radius * radius
   const buckets = new Map<number, { r: number; g: number; b: number; n: number; sx: number; sy: number }>()
+  let sampled = 0
 
   for (let y = 0; y < height; y++) {
     const dy = y - cy
@@ -401,6 +402,7 @@ export function extractPalette(
       if (dx * dx + dy * dy > r2) continue
       const o = (y * width + x) * 4
       if (data[o + 3] < 8) continue
+      sampled++
       const r = data[o]
       const g = data[o + 1]
       const b = data[o + 2]
@@ -451,7 +453,9 @@ export function extractPalette(
     if (!chosen.includes(candidate)) chosen.push(candidate)
   }
 
-  const total = chosen.reduce((s, c) => s + c.n, 0) || 1
+  // Shares are measured against every sampled pixel, not just the clusters
+  // that made the cut, so the five percentages add up to at most 100%.
+  const total = sampled || 1
   return chosen.map((c) => ({
     hex: hexOf(c.r, c.g, c.b),
     r: Math.round(c.r),
