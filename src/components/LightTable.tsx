@@ -24,6 +24,7 @@ import {
   strokeCompoundArcs,
 } from '../lib/compound'
 import type { ChromeItem, Circle } from '../lib/compound'
+import { heuristicSpliceVerdict } from '../lib/opticsCore'
 import { buildReportCard, buildSwatchCard, exportDither, exportScrubbed } from '../lib/cards'
 import { sound } from '../lib/soundEngine'
 import type {
@@ -34,6 +35,7 @@ import type {
   PinCard,
   Specimen,
   SpliceBox,
+  SpliceVerdict,
   ThemeName,
 } from '../lib/types'
 import OpticalLens, { TAU } from './OpticalLens'
@@ -709,6 +711,40 @@ export default function LightTable({
     [palettes, specimen, cropOf, frameOf],
   )
 
+  const verdictFor = useCallback(
+    (
+      stats: { mean: number; pct: number; p99: number },
+      crop: { x: number; y: number; w: number; h: number },
+    ): SpliceVerdict => {
+      const ratio = stats.mean / Math.max(1, layers.median)
+      if (specimen.forensic) {
+        const boxes: SpliceBox[] = specimen.forensic.spliceBoxes?.length
+          ? specimen.forensic.spliceBoxes
+          : [specimen.forensic.spliceBox]
+        const factor = specimen.nativeWidth / specimen.w
+        let overlap = 0
+        for (const box of boxes) {
+          const local = { x: crop.x * factor, y: crop.y * factor, w: crop.w * factor, h: crop.h * factor }
+          const overlapW = Math.max(0, Math.min(local.x + local.w, box.left + box.width) - Math.max(local.x, box.left))
+          const overlapH = Math.max(0, Math.min(local.y + local.h, box.top + box.height) - Math.max(local.y, box.top))
+          overlap = Math.max(overlap, (overlapW * overlapH) / Math.max(1, local.w * local.h))
+        }
+        return { matched: ratio >= 2 && overlap >= 0.05, ratio, overlap }
+      }
+      // Uploads (and any specimen without a credit box) use the ELA heuristic.
+      if (!layers.ela) return { matched: false, ratio, overlap: 0 }
+      const heuristic = heuristicSpliceVerdict(layers.ela.raw, specimen.w, specimen.h, crop)
+      return {
+        matched: heuristic.matched,
+        ratio: heuristic.ratio,
+        overlap: 0,
+        heuristic: true,
+        boundaryContrast: heuristic.boundaryContrast,
+      }
+    },
+    [layers, specimen],
+  )
+
   const reportCardFor = useCallback(
     (lens: LensState): PinCard | null => {
       if (!layers.ela) return null
@@ -725,33 +761,17 @@ export default function LightTable({
         regionCtx.filter = 'none'
       }
 
-      const ratio = stats.mean / Math.max(1, layers.median)
-      const boxes: SpliceBox[] = specimen.forensic
-        ? specimen.forensic.spliceBoxes?.length
-          ? specimen.forensic.spliceBoxes
-          : [specimen.forensic.spliceBox]
-        : []
-      const factor = specimen.nativeWidth / specimen.w
-      let overlap = 0
-      for (const box of boxes) {
-        const local = { x: crop.x * factor, y: crop.y * factor, w: crop.w * factor, h: crop.h * factor }
-        const overlapW = Math.max(0, Math.min(local.x + local.w, box.left + box.width) - Math.max(local.x, box.left))
-        const overlapH = Math.max(0, Math.min(local.y + local.h, box.top + box.height) - Math.max(local.y, box.top))
-        overlap = Math.max(overlap, (overlapW * overlapH) / Math.max(1, local.w * local.h))
-      }
-
-      const matched = ratio >= 2 && overlap >= 0.05
       return buildReportCard({
         specimen,
         region,
         stats,
         gain: lens.gain,
         lensRadius: frame.r,
-        verdict: { matched, ratio, overlap },
+        verdict: verdictFor(stats, crop),
         index: ++serialRef.current,
       })
     },
-    [layers, specimen, cropOf, frameOf],
+    [layers, specimen, cropOf, frameOf, verdictFor],
   )
 
   /* ------------------------------------------------------------- cold open --- */
@@ -809,29 +829,15 @@ export default function LightTable({
         regionCtx.filter = 'none'
       }
 
-      const ratio = stats.mean / Math.max(1, layers.median)
-      const boxes: SpliceBox[] = specimen.forensic
-        ? specimen.forensic.spliceBoxes?.length
-          ? specimen.forensic.spliceBoxes
-          : [specimen.forensic.spliceBox]
-        : []
-      const factor = specimen.nativeWidth / specimen.w
-      let overlap = 0
-      for (const box of boxes) {
-        const local = { x: crop.x * factor, y: crop.y * factor, w: crop.w * factor, h: crop.h * factor }
-        const overlapW = Math.max(0, Math.min(local.x + local.w, box.left + box.width) - Math.max(local.x, box.left))
-        const overlapH = Math.max(0, Math.min(local.y + local.h, box.top + box.height) - Math.max(local.y, box.top))
-        overlap = Math.max(overlap, (overlapW * overlapH) / Math.max(1, local.w * local.h))
-      }
-
-      const matched = ratio >= 2 && overlap >= 0.05
+      const verdict = verdictFor(stats, crop)
+      const matched = verdict.matched
       const card = buildReportCard({
         specimen,
         region,
         stats,
         gain: lens.gain,
         lensRadius: frame.r,
-        verdict: { matched, ratio, overlap },
+        verdict,
         index: serial,
       })
       sound.shutter()

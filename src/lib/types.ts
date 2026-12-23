@@ -94,6 +94,17 @@ export interface Specimen {
   chromaSeed?: { x: number; y: number }
 }
 
+export interface SpliceVerdict {
+  matched: boolean
+  ratio: number
+  /** Overlap with a ground-truth splice box; 0 when no box is known. */
+  overlap: number
+  /** True when the verdict came from the ELA heuristic, not a credits.json box. */
+  heuristic?: boolean
+  /** Region mean against the surrounding boundary ring, as a fraction. */
+  boundaryContrast?: number
+}
+
 export interface PinCard {
   id: string
   kind: 'swatch' | 'report'

@@ -114,6 +114,84 @@ export function elaFromPixels(
   return { display, raw, normalization, p995 }
 }
 
+export interface SpliceHeuristicResult {
+  matched: boolean
+  /** Region mean divided by the image median. */
+  ratio: number
+  /** Region p99 divided by the image p99. */
+  peakRatio: number
+  /** Region mean against the surrounding boundary ring, as a fraction. */
+  boundaryContrast: number
+  score: number
+}
+
+/**
+ * Heuristic splice verdict for images with no ground-truth edit box. It weighs
+ * three signals: the region's mean delta against the image median, its p99
+ * against the image p99, and its mean against the ring of pixels just outside
+ * the region. A locally hotter rectangle wins on all three at once.
+ */
+export function heuristicSpliceVerdict(
+  raw: Uint8Array,
+  w: number,
+  h: number,
+  rect: { x: number; y: number; w: number; h: number },
+): SpliceHeuristicResult {
+  const x0 = Math.max(0, Math.floor(rect.x))
+  const y0 = Math.max(0, Math.floor(rect.y))
+  const x1 = Math.min(w, Math.ceil(rect.x + rect.w))
+  const y1 = Math.min(h, Math.ceil(rect.y + rect.h))
+  const at = (x: number, y: number) => {
+    const i = (y * w + x) * 3
+    return (raw[i] + raw[i + 1] + raw[i + 2]) / 3
+  }
+
+  const regionValues: number[] = []
+  let regionSum = 0
+  for (let y = y0; y < y1; y += 2) {
+    for (let x = x0; x < x1; x += 2) {
+      const v = at(x, y)
+      regionSum += v
+      regionValues.push(v)
+    }
+  }
+  const regionMean = regionValues.length ? regionSum / regionValues.length : 0
+  regionValues.sort((a, b) => a - b)
+  const regionP99 = regionValues.length
+    ? regionValues[Math.min(regionValues.length - 1, Math.floor(regionValues.length * 0.99))]
+    : 0
+
+  const totalPixels = w * h
+  const stride = Math.max(1, Math.floor(totalPixels / 4000))
+  const all: number[] = []
+  for (let p = 0; p < totalPixels; p += stride) {
+    const i = p * 3
+    all.push((raw[i] + raw[i + 1] + raw[i + 2]) / 3)
+  }
+  all.sort((a, b) => a - b)
+  const median = all.length ? all[Math.floor(all.length * 0.5)] : 0
+  const imageP99 = all.length ? all[Math.min(all.length - 1, Math.floor(all.length * 0.99))] : 0
+
+  const band = Math.max(2, Math.round(Math.min(x1 - x0, y1 - y0) * 0.15))
+  let ringSum = 0
+  let ringCount = 0
+  for (let y = Math.max(0, y0 - band); y < Math.min(h, y1 + band); y += 2) {
+    for (let x = Math.max(0, x0 - band); x < Math.min(w, x1 + band); x += 2) {
+      if (x >= x0 && x < x1 && y >= y0 && y < y1) continue
+      ringSum += at(x, y)
+      ringCount++
+    }
+  }
+  const ringMean = ringCount ? ringSum / ringCount : regionMean
+  const boundaryContrast = (regionMean - ringMean) / Math.max(1, ringMean)
+
+  const ratio = regionMean / Math.max(1, median)
+  const peakRatio = regionP99 / Math.max(1, imageP99)
+  const score = ratio * (1 + Math.max(0, boundaryContrast)) * Math.max(0.5, peakRatio)
+  const matched = ratio >= 1.35 && peakRatio >= 1 && boundaryContrast >= 0.1
+  return { matched, ratio, peakRatio, boundaryContrast, score }
+}
+
 /** Expand an RGB triple buffer into RGBA for putImageData. */
 export function rgbaFromRgb(
   rgb: Uint8Array,

@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate'
 import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers'
-import type { DitherOptions, PaletteColor, PinCard, Specimen } from './types'
+import type { DitherOptions, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
 
 const SERIF = '"JetBrains Mono", ui-monospace, monospace'
 const SANS = 'Inter, system-ui, -apple-system, sans-serif'
@@ -272,7 +272,7 @@ export interface ReportArgs {
   stats: { pct: number; mean: number; p99: number }
   gain: number
   lensRadius: number
-  verdict: { matched: boolean; ratio: number; overlap: number } | null
+  verdict: SpliceVerdict | null
   index: number
 }
 
@@ -370,7 +370,9 @@ export function buildReportCard({
   ctx.fillStyle = PAPER_MUTED
   ctx.fillText(
     matched
-      ? `Region delta ${verdict?.ratio.toFixed(2)}× image baseline · ${Math.round((verdict?.overlap ?? 0) * 100)}% overlap with known edit`
+      ? verdict?.heuristic
+        ? `Region delta ${verdict.ratio.toFixed(2)}× image baseline · ${Math.round((verdict.boundaryContrast ?? 0) * 100)}% boundary contrast`
+        : `Region delta ${verdict?.ratio.toFixed(2)}× image baseline · ${Math.round((verdict?.overlap ?? 0) * 100)}% overlap with known edit`
       : 'Sweep the lens across the plate to raise the local error level',
     48,
     verdictY + 38,
@@ -411,6 +413,9 @@ export function buildReportCard({
             matched: verdict.matched,
             ratio: Number(verdict.ratio.toFixed(2)),
             overlap: Number(verdict.overlap.toFixed(3)),
+            ...(verdict.heuristic
+              ? { heuristic: true, boundaryContrast: Number((verdict.boundaryContrast ?? 0).toFixed(3)) }
+              : {}),
           }
         : null,
       metadata: specimen.exif,
