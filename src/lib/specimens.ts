@@ -102,10 +102,9 @@ async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
         exif: decoded.exif,
         bytes,
       }
-    } catch (error) {
-      const message = (error as Error).message ?? ''
-      // The buffer was transferred, so a worker failure cannot be retried here.
-      throw new Error(message.includes('DECODE') ? DECODE_FAILED : message || DECODE_FAILED)
+    } catch {
+      // The worker decoded a copy, so the original buffer is intact and the
+      // main-thread fallback below takes over.
     }
   }
 
@@ -185,7 +184,7 @@ export async function loadSpecimens(): Promise<Specimen[]> {
     credits = { specimens: [] }
   }
 
-  return Promise.all(
+  const results = await Promise.allSettled(
     PLAN.map(async (plan) => {
       // Same-origin by default; CORS-clean if BASE ever points at a CDN.
       // Same-origin credentials keeps gated preview hosts working while still
@@ -216,6 +215,15 @@ export async function loadSpecimens(): Promise<Specimen[]> {
       })
     }),
   )
+
+  const loaded = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
+  if (!loaded.length) {
+    // Surface a failure only when every slide failed; one broken slide must
+    // not take the whole tray down.
+    const failed = results.find((result) => result.status === 'rejected') as PromiseRejectedResult | undefined
+    throw failed?.reason instanceof Error ? failed.reason : new Error('SPECIMEN LOAD FAILED')
+  }
+  return loaded
 }
 
 export async function specimenFromFile(file: File): Promise<Specimen> {

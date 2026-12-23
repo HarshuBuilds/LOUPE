@@ -93,13 +93,17 @@ function send<T>(message: Record<string, unknown>, transfer: Transferable[]): Pr
   })
 }
 
-/** Transfers the buffer: it comes back on the result. */
+/**
+ * Transfers a copy of the buffer so the caller keeps its own copy for the
+ * main-thread fallback if the worker crashes or rejects the file.
+ */
 export function decodeInWorker(
   buffer: ArrayBuffer,
   type: string,
   maxEdge: number,
 ): Promise<DecodedImage> {
-  return send<DecodedImage>({ kind: 'decode', buffer, type, maxEdge }, [buffer])
+  const copy = buffer.slice(0)
+  return send<DecodedImage>({ kind: 'decode', buffer: copy, type, maxEdge }, [copy])
 }
 
 /** Transfers the pixel buffer. */
