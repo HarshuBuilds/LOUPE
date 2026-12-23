@@ -122,6 +122,8 @@ export default function App() {
     noticeTimer.current = window.setTimeout(() => setNotice(null), 2800)
   }, [])
 
+  const closeHelp = useCallback(() => setHelpOpen(false), [])
+
   /* --------------------------------------------------------------- boot --- */
   useEffect(() => {
     let cancelled = false
@@ -392,7 +394,7 @@ export default function App() {
         }}
       />
 
-      <ShortcutSheet open={helpOpen} onClose={() => setHelpOpen(false)} />
+      <ShortcutSheet open={helpOpen} onClose={closeHelp} />
 
       <div className={`notice ${notice ? 'is-visible' : ''}`} role="status" aria-live="polite">
         {notice}

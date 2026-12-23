@@ -35,7 +35,7 @@ export default function ShortcutSheet({ open, onClose }: Props) {
     closeRef.current?.focus()
 
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
+      if (event.key === 'Escape' || event.key === '?' || event.key === 'F1') {
         event.preventDefault()
         onClose()
         return
