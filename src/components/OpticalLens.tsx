@@ -36,6 +36,12 @@ interface Props {
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
 
+/** Same edge clamp as sourceRectOf, expressed in normalised lens coordinates. */
+function clampAxis(value: number, radius: number, size: number) {
+  const edge = Math.min(0.5, radius / Math.max(1, size))
+  return clamp(value, edge, 1 - edge)
+}
+
 function orbitStyle(angleDeg: number, radius: number): CSSProperties {
   const rad = (angleDeg * Math.PI) / 180
   return {
@@ -106,10 +112,23 @@ export default function OpticalLens({
   const moveDrag = (event: ReactPointerEvent<Element>) => {
     const drag = dragRef.current
     if (!drag) return
-    onMove(
+    // Clamp to the sourceRectOf bounds, and rebase the drag origin on each
+    // clamped step so the lens never slides away from the pointer at an edge.
+    const nx = clampAxis(
       drag.nx + (event.clientX - drag.px) / Math.max(1, viewport.width),
-      drag.ny + (event.clientY - drag.py) / Math.max(1, viewport.height),
+      r,
+      viewport.width,
     )
+    const ny = clampAxis(
+      drag.ny + (event.clientY - drag.py) / Math.max(1, viewport.height),
+      r,
+      viewport.height,
+    )
+    drag.nx = nx
+    drag.ny = ny
+    drag.px = event.clientX
+    drag.py = event.clientY
+    onMove(nx, ny)
   }
 
   const endDrag = (event: ReactPointerEvent<Element>) => {
