@@ -2,6 +2,7 @@
  * Pixel math shared by the main thread and the optics worker. Nothing in here
  * may touch the DOM: it runs inside a Worker where `document` does not exist.
  */
+import type { PaletteColor } from './types'
 
 export const MAX_WORKING_EDGE = 1400
 
@@ -206,4 +207,104 @@ export function rgbaFromRgb(
     out[i + 3] = 255
   }
   return out
+}
+
+/* ----------------------------------------------------------- palette --- */
+
+export function hexOf(r: number, g: number, b: number): string {
+  const h = (v: number) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')
+  return `#${h(r)}${h(g)}${h(b)}`.toUpperCase()
+}
+
+function bucketDistance(
+  a: { r: number; g: number; b: number },
+  b: { r: number; g: number; b: number },
+): number {
+  return Math.abs(a.r - b.r) + Math.abs(a.g - b.g) + Math.abs(a.b - b.b)
+}
+
+/**
+ * Bucket-quantise the pixels strictly inside the lens circle, then greedily
+ * choose five perceptually separated dominant colours. Shares are measured
+ * against every sampled pixel, not just the clusters that made the cut.
+ */
+export function extractPalette(
+  image: { data: Uint8ClampedArray; width: number; height: number },
+  cx: number,
+  cy: number,
+  radius: number,
+): PaletteColor[] {
+  const { data, width, height } = image
+  const r2 = radius * radius
+  const buckets = new Map<number, { r: number; g: number; b: number; n: number; sx: number; sy: number }>()
+  let sampled = 0
+
+  for (let y = 0; y < height; y++) {
+    const dy = y - cy
+    for (let x = 0; x < width; x++) {
+      const dx = x - cx
+      if (dx * dx + dy * dy > r2) continue
+      const o = (y * width + x) * 4
+      if (data[o + 3] < 8) continue
+      sampled++
+      const r = data[o]
+      const g = data[o + 1]
+      const b = data[o + 2]
+      const key = ((r >> 3) << 10) | ((g >> 3) << 5) | (b >> 3)
+      const existing = buckets.get(key)
+      if (existing) {
+        existing.r += r
+        existing.g += g
+        existing.b += b
+        existing.n++
+      } else {
+        buckets.set(key, { r, g, b, n: 1, sx: x, sy: y })
+      }
+    }
+  }
+
+  const list = [...buckets.values()]
+    .map((b) => {
+      const r = b.r / b.n
+      const g = b.g / b.n
+      const bv = b.b / b.n
+      const mx = Math.max(r, g, bv)
+      const mn = Math.min(r, g, bv)
+      const sat = mx === 0 ? 0 : (mx - mn) / mx
+      // A harvester should surface chromatic clusters, not just the largest
+      // shadow. Damped frequency × strong saturation weighting keeps the
+      // palette colourful while the per-colour share stays truthful.
+      return {
+        r,
+        g,
+        b: bv,
+        n: b.n,
+        sx: b.sx,
+        sy: b.sy,
+        weight:
+          Math.pow(b.n, 0.6) * Math.pow(0.05 + sat, 1.5) * Math.pow(0.1 + mx / 255, 1.2),
+      }
+    })
+    .sort((a, b) => b.weight - a.weight)
+
+  const chosen: typeof list = []
+  for (const candidate of list) {
+    if (chosen.length >= 5) break
+    if (chosen.every((c) => bucketDistance(c, candidate) > 52)) chosen.push(candidate)
+  }
+  for (const candidate of list) {
+    if (chosen.length >= 5) break
+    if (!chosen.includes(candidate)) chosen.push(candidate)
+  }
+
+  const total = sampled || 1
+  return chosen.map((c) => ({
+    hex: hexOf(c.r, c.g, c.b),
+    r: Math.round(c.r),
+    g: Math.round(c.g),
+    b: Math.round(c.b),
+    share: c.n / total,
+    nx: Math.max(-1, Math.min(1, (c.sx - cx) / Math.max(1, radius))),
+    ny: Math.max(-1, Math.min(1, (c.sy - cy) / Math.max(1, radius))),
+  }))
 }
