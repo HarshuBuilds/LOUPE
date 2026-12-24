@@ -1,5 +1,5 @@
 import type { PinCard } from '../lib/types'
-import { copyText, downloadCanvas } from '../lib/cards'
+import { copyText, downloadPinPng } from '../lib/cards'
 
 interface Props {
   pins: PinCard[]
@@ -52,7 +52,7 @@ export default function Pinboard({ pins, onRemove, onExportAll, onCopy }: Props)
                 <button
                   type="button"
                   className="pin-action"
-                  onClick={() => downloadCanvas(pin.canvas, `loupe-${pin.kind}-${pin.id}.png`)}
+                  onClick={() => downloadPinPng(pin)}
                 >
                   PNG
                 </button>

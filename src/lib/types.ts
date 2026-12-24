@@ -114,7 +114,8 @@ export interface PinCard {
   subtitle: string
   createdAt: number
   png: string
-  canvas: HTMLCanvasElement
+  /** Present for cards built this session; absent for cards restored from storage. */
+  canvas?: HTMLCanvasElement
   css: string
   json: Record<string, unknown>
 }

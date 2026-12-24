@@ -6,7 +6,7 @@ import LensDock from './components/LensDock'
 import Pinboard from './components/Pinboard'
 import ShortcutSheet from './components/ShortcutSheet'
 import { loadSpecimens, specimenFromFile } from './lib/specimens'
-import { exportAllZip } from './lib/cards'
+import { exportAllZip, loadPins, savePins } from './lib/cards'
 import { sound } from './lib/soundEngine'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
@@ -98,7 +98,7 @@ export default function App() {
   const [uploads, setUploads] = useState<Specimen[]>([])
   const [activeId, setActiveId] = useState('')
   const [lenses, setLenses] = useState<LensState[]>([])
-  const [pins, setPins] = useState<PinCard[]>([])
+  const [pins, setPins] = useState<PinCard[]>(() => loadPins())
   const [theme, setTheme] = useState<ThemeName>('darkroom')
   const [audioOn, setAudioOn] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
@@ -167,6 +167,10 @@ export default function App() {
     window.addEventListener('pointerdown', unlock, { once: true })
     return () => window.removeEventListener('pointerdown', unlock)
   }, [])
+
+  useEffect(() => {
+    savePins(pins)
+  }, [pins])
 
   /* -------------------------------------------------------------- lenses --- */
   const promoteLens = useCallback((id: string) => {

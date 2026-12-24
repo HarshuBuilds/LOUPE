@@ -444,6 +444,132 @@ export function downloadCanvas(canvas: HTMLCanvasElement, filename: string) {
   }, 'image/png')
 }
 
+function dataUrlToBlob(dataUrl: string): Blob | null {
+  const match = /^data:([^;,]+);base64,(.*)$/s.exec(dataUrl)
+  if (!match) return null
+  try {
+    const binary = atob(match[2])
+    const bytes = new Uint8Array(binary.length)
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i)
+    return new Blob([bytes], { type: match[1] })
+  } catch {
+    return null
+  }
+}
+
+/** Download a pin as PNG, from its live canvas or from the stored data URL. */
+export function downloadPinPng(pin: PinCard) {
+  const filename = `loupe-${pin.kind}-${pin.id}.png`
+  if (pin.canvas) {
+    downloadCanvas(pin.canvas, filename)
+    return
+  }
+  const blob = dataUrlToBlob(pin.png)
+  if (blob) downloadBlob(blob, filename)
+}
+
+/* ----------------------------------------------------------- pin storage --- */
+
+const PIN_STORAGE_KEY = 'loupe.pins.v1'
+const MAX_STORED_PINS = 20
+
+interface StoredPin {
+  id: string
+  kind: PinCard['kind']
+  title: string
+  subtitle: string
+  createdAt: number
+  png: string
+  css: string
+  json: Record<string, unknown>
+}
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function parseStoredPin(value: unknown): StoredPin | null {
+  if (!isRecord(value)) return null
+  const { id, kind, title, subtitle, createdAt, png, css, json } = value
+  if (typeof id !== 'string' || id.length === 0) return null
+  if (kind !== 'swatch' && kind !== 'report') return null
+  if (typeof title !== 'string' || typeof subtitle !== 'string') return null
+  if (typeof createdAt !== 'number' || !Number.isFinite(createdAt)) return null
+  if (typeof png !== 'string' || !png.startsWith('data:image/png;base64,')) return null
+  if (typeof css !== 'string') return null
+  if (!isRecord(json)) return null
+  return { id, kind, title, subtitle, createdAt, png, css, json }
+}
+
+/** Validate raw storage JSON; malformed or partial entries are dropped, never thrown. */
+export function parseStoredPins(raw: string | null): PinCard[] {
+  if (!raw) return []
+  let parsed: unknown
+  try {
+    parsed = JSON.parse(raw)
+  } catch {
+    return []
+  }
+  if (!Array.isArray(parsed)) return []
+  const seen = new Set<string>()
+  const pins: PinCard[] = []
+  for (const entry of parsed) {
+    const pin = parseStoredPin(entry)
+    if (!pin || seen.has(pin.id)) continue
+    seen.add(pin.id)
+    pins.push(pin)
+    if (pins.length >= MAX_STORED_PINS) break
+  }
+  return pins
+}
+
+function getStorage(): Storage | null {
+  try {
+    return typeof window !== 'undefined' && window.localStorage ? window.localStorage : null
+  } catch {
+    return null
+  }
+}
+
+export function loadPins(): PinCard[] {
+  const storage = getStorage()
+  if (!storage) return []
+  try {
+    return parseStoredPins(storage.getItem(PIN_STORAGE_KEY))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Write the newest pins to localStorage. A page can hold more PNG data than the
+ * origin quota allows, so on a write failure the oldest cards are dropped one
+ * at a time until the remaining set fits. If even one card cannot be saved,
+ * the stale entry is removed and the in-memory board is left untouched.
+ */
+export function savePins(pins: PinCard[]): void {
+  const storage = getStorage()
+  if (!storage) return
+  const stored: StoredPin[] = pins.slice(0, MAX_STORED_PINS).map((pin) => ({
+    id: pin.id,
+    kind: pin.kind,
+    title: pin.title,
+    subtitle: pin.subtitle,
+    createdAt: pin.createdAt,
+    png: pin.png,
+    css: pin.css,
+    json: pin.json,
+  }))
+  for (let count = stored.length; count >= 0; count--) {
+    try {
+      if (count === 0) storage.removeItem(PIN_STORAGE_KEY)
+      else storage.setItem(PIN_STORAGE_KEY, JSON.stringify(stored.slice(0, count)))
+      return
+    } catch {
+      // Quota or privacy-mode failure: retry with one fewer card.
+    }
+  }
+}
+
 export function cleanFilename(name: string) {
   return name.replace(/\.[^.]+$/, '').replace(/[^a-z0-9-_]+/gi, '-').toLowerCase()
 }
