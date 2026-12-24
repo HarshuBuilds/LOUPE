@@ -235,12 +235,28 @@ export default function App() {
     )
   }
 
+  const selectSpecimen = useCallback(
+    (id: string) => {
+      const target = specimens.find((specimen) => specimen.id === id)
+      if (!target) return
+      setActiveId(id)
+      // The forensic slide opens composed; every other slide starts as a
+      // clean table so the operator mounts the optics they want.
+      setLenses(startingLenses(target))
+      setColdOpen(false)
+      sound.click()
+    },
+    [specimens],
+  )
+
   /* ----------------------------------------------------------- shortcuts --- */
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement | null
-      if (target && /^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)) return
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
       if (event.metaKey || event.ctrlKey || event.altKey) return
+      // A focused lens handles its own keys first (brackets rotate the bezel).
+      if (event.defaultPrevented) return
       // The shortcut sheet owns the keyboard while it is open; A–D must not
       // rearrange the table behind a modal.
       if (helpOpen) return
@@ -249,6 +265,17 @@ export default function App() {
         event.preventDefault()
         setHelpOpen((prev) => !prev)
         sound.click()
+        return
+      }
+
+      if (event.key === '[' || event.key === ']') {
+        if (!specimens.length) return
+        event.preventDefault()
+        const index = specimens.findIndex((specimen) => specimen.id === activeId)
+        const base = index < 0 ? 0 : index
+        const delta = event.key === ']' ? 1 : -1
+        const next = specimens[(base + delta + specimens.length) % specimens.length]
+        if (next && next.id !== activeId) selectSpecimen(next.id)
         return
       }
 
@@ -262,7 +289,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen])
+  }, [helpOpen, specimens, activeId, selectSpecimen])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
@@ -368,13 +395,7 @@ export default function App() {
         activeId={active?.id ?? ''}
         onSelect={(id) => {
           if (id === activeId) return
-          const target = specimens.find((specimen) => specimen.id === id)
-          setActiveId(id)
-          // The forensic slide opens composed; every other slide starts as a
-          // clean table so the operator mounts the optics they want.
-          setLenses(target ? startingLenses(target) : [])
-          setColdOpen(false)
-          sound.click()
+          selectSpecimen(id)
         }}
         onUpload={(file) => void handleUpload(file)}
         onRemove={removeUpload}

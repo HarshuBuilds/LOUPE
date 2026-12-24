@@ -8,10 +8,11 @@ interface Props {
 
 const ROWS: Array<[string, string]> = [
   ['A / B / C / D', 'Mount or remove a lens'],
+  ['[ / ]', 'Previous / next slide'],
+  ['[ / ] (lens focused)', 'Rotate the bezel'],
   ['↑ ↓ ← →', 'Move the focused lens'],
   ['Shift + arrows', 'Move in coarse steps'],
   ['+ / −', 'Open or close the aperture'],
-  ['[ / ]', 'Rotate the bezel'],
   ['Wheel', 'Aperture'],
   ['Shift + wheel', 'Gain (forensics) · threshold (dither)'],
   ['Alt + wheel', 'Dither dot scale'],
