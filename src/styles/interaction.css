@@ -41,6 +41,7 @@
 .slide-remove:focus-visible,
 .pin-remove:focus-visible,
 .pin-action:focus-visible,
+.pin-clear:focus-visible,
 .zip-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -216,6 +217,7 @@
 
   .pin-action,
   .pin-remove,
+  .pin-clear,
   .zip-btn,
   .help-btn {
     min-height: 32px;

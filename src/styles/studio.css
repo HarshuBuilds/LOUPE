@@ -1550,8 +1550,37 @@ html[data-theme='daylight'] .dock-hint {
 }
 
 .pinboard-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
   padding-top: 8px;
   border-top: 1px solid var(--border);
+}
+
+.pin-clear {
+  width: 100%;
+  padding: 7px;
+  font-family: var(--mono);
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.pin-clear:hover {
+  color: var(--accent);
+  border-color: rgba(255, 79, 0, 0.6);
+}
+
+.pin-clear.is-confirming {
+  color: #ff7a45;
+  border-color: var(--accent);
+  background: rgba(255, 79, 0, 0.14);
 }
 
 .zip-btn {

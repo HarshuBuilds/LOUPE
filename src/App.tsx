@@ -329,6 +329,12 @@ export default function App() {
     sound.click()
   }
 
+  const clearPins = useCallback(() => {
+    setPins([])
+    showNotice('PINBOARD CLEARED')
+    sound.click()
+  }, [showNotice])
+
   return (
     <div
       className="studio"
@@ -407,6 +413,7 @@ export default function App() {
       <Pinboard
         pins={pins}
         onRemove={removePin}
+        onClear={clearPins}
         onCopy={showNotice}
         onExportAll={() => {
           exportAllZip(pins, specimens)

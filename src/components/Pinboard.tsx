@@ -1,14 +1,32 @@
+import { useEffect, useState } from 'react'
 import type { PinCard } from '../lib/types'
 import { copyText, downloadPinPng } from '../lib/cards'
 
 interface Props {
   pins: PinCard[]
   onRemove: (id: string) => void
+  onClear: () => void
   onExportAll: () => void
   onCopy: (message: string) => void
 }
 
-export default function Pinboard({ pins, onRemove, onExportAll, onCopy }: Props) {
+export default function Pinboard({ pins, onRemove, onClear, onExportAll, onCopy }: Props) {
+  const [confirming, setConfirming] = useState(false)
+
+  // The clear control guards against a mis-click: a first press arms it and the
+  // second clears the board. Leaving it alone disarms it again.
+  useEffect(() => {
+    if (!confirming) return
+    const timer = window.setTimeout(() => setConfirming(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [confirming])
+
+  useEffect(() => {
+    setConfirming(false)
+  }, [pins.length])
+
+  const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
+
   return (
     <aside className="pinboard" aria-label="Pinned swatch and report cards">
       <header className="pinboard-head">
@@ -96,6 +114,24 @@ export default function Pinboard({ pins, onRemove, onExportAll, onCopy }: Props)
       </div>
 
       <footer className="pinboard-foot">
+        {pins.length > 0 ? (
+          <button
+            type="button"
+            className={`pin-clear ${confirming ? 'is-confirming' : ''}`}
+            onClick={() => {
+              if (confirming) {
+                setConfirming(false)
+                onClear()
+              } else {
+                setConfirming(true)
+              }
+            }}
+            aria-label={confirming ? `Confirm clear all ${cardCount}` : `Clear all ${cardCount}`}
+            title={confirming ? 'Click again to clear the pinboard' : 'Clear all pinned cards'}
+          >
+            {confirming ? 'CONFIRM CLEAR?' : 'CLEAR ALL'}
+          </button>
+        ) : null}
         <button
           type="button"
           className="zip-btn"
