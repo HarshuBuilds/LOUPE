@@ -28,8 +28,10 @@ export default function LensDock({ active, onToggle }: Props) {
               key={spec.type}
               type="button"
               className={`dock-btn ${isOn ? 'is-on' : ''}`}
+              aria-label={`${spec.name} lens (${spec.code})`}
               aria-pressed={isOn}
               aria-keyshortcuts={spec.code}
+              title={`${spec.name} lens · shortcut ${spec.code}`}
               onClick={() => onToggle(spec.type)}
             >
               <span className="dock-glyph" aria-hidden="true">

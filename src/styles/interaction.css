@@ -33,6 +33,32 @@
   outline-offset: 2px;
 }
 
+/* Explicit rings for the tray, dock and pinboard controls. The slide list
+   clips its overflow, so slide rings sit inside the button edge. */
+.dock-btn:focus-visible,
+.slide:focus-visible,
+.dropzone-btn:focus-visible,
+.slide-remove:focus-visible,
+.pin-remove:focus-visible,
+.pin-action:focus-visible,
+.zip-btn:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.slide:focus-visible {
+  outline-offset: -2px;
+}
+
+.slide-remove:focus-visible,
+.pin-remove:focus-visible {
+  outline-offset: 1px;
+}
+
+.dock-btn:focus-visible {
+  border-color: var(--accent);
+}
+
 .lens:focus-visible {
   outline: none;
 }

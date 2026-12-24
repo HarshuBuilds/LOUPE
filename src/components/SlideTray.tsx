@@ -57,7 +57,8 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
                 type="button"
                 className={`slide ${specimen.id === activeId ? 'is-active' : ''} ${removable ? 'has-remove' : ''}`}
                 onClick={() => onSelect(specimen.id)}
-                aria-pressed={specimen.id === activeId}
+                aria-current={specimen.id === activeId ? 'true' : undefined}
+                aria-label={`Select slide ${specimen.filename} — ${specimen.role}`}
               >
                 <span className="slide-mount">
                   <span className="slide-sprockets" aria-hidden="true" />
@@ -93,6 +94,7 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
 
       <div
         className={`dropzone ${busy ? 'is-busy' : ''}`}
+        aria-busy={busy}
         onDragOver={(event) => {
           event.preventDefault()
         }}
@@ -106,6 +108,8 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
           type="button"
           className="dropzone-btn"
           onClick={() => inputRef.current?.click()}
+          aria-label={`Upload image (JPEG, PNG or WebP, max ${MAX_UPLOAD_BYTES / 1024 / 1024} MB)`}
+          aria-describedby="tray-foot-status"
           title={atLimit ? 'Upload limit reached — remove an uploaded slide first' : undefined}
         >
           <span className="dropzone-plus" aria-hidden="true">
@@ -122,6 +126,7 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
           ref={inputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          aria-label="Choose an image file"
           hidden
           onChange={(event) => {
             const file = event.target.files?.[0]
@@ -131,7 +136,7 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
         />
       </div>
 
-      <footer className={`tray-foot mono ${atLimit ? 'is-limit' : ''}`}>
+      <footer id="tray-foot-status" className={`tray-foot mono ${atLimit ? 'is-limit' : ''}`}>
         {busy
           ? 'MOUNTING…'
           : atLimit
