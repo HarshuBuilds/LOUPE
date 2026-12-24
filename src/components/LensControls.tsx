@@ -10,12 +10,20 @@ interface Props {
   action: string
   risk?: boolean
   gain?: number
+  aperture?: number
   mode?: string
   onAction: () => void
   onClose: () => void
   onGain?: (delta: number) => void
+  onAperture?: (delta: number) => void
   onMode?: () => void
 }
+
+const MIN_GAIN = 10
+const MAX_GAIN = 40
+const MIN_RADIUS = 70
+const MAX_RADIUS = 170
+const APERTURE_STEP = 10
 
 function at(cx: number, cy: number, anchor: ChromeAnchor): CSSProperties {
   const rad = (anchor.angle * Math.PI) / 180
@@ -40,10 +48,12 @@ export default function LensControls({
   action,
   risk = false,
   gain,
+  aperture,
   mode,
   onAction,
   onClose,
   onGain,
+  onAperture,
   onMode,
 }: Props) {
   const slot = (item: ChromeAnchor['item']) => anchors.find((anchor) => anchor.item === item)
@@ -51,6 +61,7 @@ export default function LensControls({
   const actionSlot = slot('action')
   const closeSlot = slot('close')
   const stepperSlot = slot('stepper')
+  const apertureSlot = slot('aperture')
   const modeSlot = slot('mode')
 
   return (
@@ -81,11 +92,57 @@ export default function LensControls({
         </button>
       ) : null}
 
+      {apertureSlot && aperture !== undefined && onAperture ? (
+        <div
+          className="lens-stepper lens-stepper--aperture"
+          style={at(cx, cy, apertureSlot)}
+          data-lens={lensId}
+          role="group"
+          aria-label="Aperture"
+        >
+          <button
+            type="button"
+            aria-label="Decrease aperture diameter"
+            title="Close the aperture ( - )"
+            disabled={aperture <= MIN_RADIUS}
+            onClick={(event) => {
+              event.stopPropagation()
+              onAperture(-APERTURE_STEP)
+            }}
+          >
+            −
+          </button>
+          <span className="stepper-val mono" aria-label={`${Math.round(aperture * 2)} pixels`}>
+            Ø {Math.round(aperture * 2)}
+          </span>
+          <button
+            type="button"
+            aria-label="Increase aperture diameter"
+            title="Open the aperture ( + )"
+            disabled={aperture >= MAX_RADIUS}
+            onClick={(event) => {
+              event.stopPropagation()
+              onAperture(APERTURE_STEP)
+            }}
+          >
+            +
+          </button>
+        </div>
+      ) : null}
+
       {stepperSlot && gain !== undefined && onGain ? (
-        <div className="lens-stepper" style={at(cx, cy, stepperSlot)} data-lens={lensId}>
+        <div
+          className="lens-stepper lens-stepper--gain"
+          style={at(cx, cy, stepperSlot)}
+          data-lens={lensId}
+          role="group"
+          aria-label="Gain"
+        >
           <button
             type="button"
             aria-label="Decrease gain"
+            title="Decrease gain"
+            disabled={gain <= MIN_GAIN}
             onClick={(event) => {
               event.stopPropagation()
               onGain(-2)
@@ -93,10 +150,14 @@ export default function LensControls({
           >
             −
           </button>
-          <span className="stepper-val mono">{gain}×</span>
+          <span className="stepper-val mono" aria-label={`${gain} times`}>
+            {gain}×
+          </span>
           <button
             type="button"
             aria-label="Increase gain"
+            title="Increase gain"
+            disabled={gain >= MAX_GAIN}
             onClick={(event) => {
               event.stopPropagation()
               onGain(2)

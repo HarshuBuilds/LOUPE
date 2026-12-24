@@ -194,21 +194,40 @@
 
 @media (pointer: coarse) {
   .lens-pill {
-    min-height: 30px;
-    padding: 6px 10px;
+    min-height: 44px;
+    padding: 10px 14px;
+    font-size: 11px;
   }
 
   .lens-pill--close {
-    min-width: 30px;
+    min-width: 44px;
+    padding: 0 12px;
+    font-size: 16px;
+  }
+
+  /* Keep the aperture and gain steppers reachable on phones, even when the
+     light table is too narrow for the desktop orbit layout. */
+  .lens-stepper {
+    display: inline-flex;
+    gap: 4px;
+    padding: 4px 6px;
   }
 
   .lens-stepper button {
-    width: 22px;
-    height: 22px;
+    width: 40px;
+    height: 40px;
+    font-size: 18px;
+  }
+
+  .stepper-val {
+    min-width: 42px;
+    font-size: 11px;
   }
 
   .lens-mode-single {
-    padding: 6px 9px;
+    min-height: 40px;
+    padding: 10px 14px;
+    font-size: 9px;
   }
 
   .dock-btn {

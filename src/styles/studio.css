@@ -730,6 +730,7 @@ html[data-theme='daylight'] .ruler--left {
   border-radius: 50%;
   pointer-events: auto;
   cursor: grab;
+  touch-action: none;
 }
 
 .lens-hit:active {
@@ -763,6 +764,7 @@ html[data-theme='daylight'] .ruler--left {
   width: calc(100% + 26px);
   height: calc(100% + 26px);
   pointer-events: none;
+  touch-action: none;
   overflow: visible;
   filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.55));
 }
@@ -772,6 +774,7 @@ html[data-theme='daylight'] .ruler--left {
 .lens-ring .ring-brush {
   pointer-events: stroke;
   cursor: grab;
+  touch-action: none;
 }
 
 .lens-ring .ring-metal:active,
@@ -953,6 +956,7 @@ html[data-theme='daylight'] .probe-line {
   font-size: 8.5px;
   color: var(--ink);
   letter-spacing: 0.02em;
+  white-space: nowrap;
 }
 
 .lens-stepper button {
@@ -969,11 +973,17 @@ html[data-theme='daylight'] .probe-line {
   border: 1px solid var(--border-hi);
   border-radius: 50%;
   cursor: pointer;
+  touch-action: manipulation;
 }
 
-.lens-stepper button:hover {
+.lens-stepper button:hover:not(:disabled) {
   background: rgba(255, 79, 0, 0.24);
   border-color: var(--accent);
+}
+
+.lens-stepper button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
 }
 
 .lens-zoom {
@@ -1074,6 +1084,7 @@ html[data-theme='daylight'] .compound-badge {
   letter-spacing: 0.05em;
   /* Inheriting pointer-events: none from .lens made every pill dead. */
   pointer-events: auto;
+  touch-action: manipulation;
   white-space: nowrap;
   color: var(--ink);
   background: linear-gradient(180deg, var(--panel-hi), var(--panel));

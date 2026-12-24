@@ -892,6 +892,7 @@ export default function LightTable({
             'readout',
             'action',
             'close',
+            'aperture' as const,
             ...(lens.type === 'ela' ? ['stepper' as const] : []),
             ...(lens.type === 'dither' ? ['mode' as const] : []),
           ] as ChromeItem[],
@@ -984,9 +985,11 @@ export default function LightTable({
                     action={ACTION_LABEL[lens.type]}
                     risk={lens.type === 'sobel' && Boolean(specimen.gps)}
                     gain={lens.type === 'ela' ? lens.gain : undefined}
+                    aperture={lens.radius}
                     mode={lens.type === 'dither' ? (lens.mode === 'bayer' ? 'BAYER' : 'ATKINSON') : undefined}
                     onAction={() => handleAction(lens, 'primary')}
                     onClose={() => onLensClose(lens.id)}
+                    onAperture={(delta) => onLensParam(lens.id, { radius: lens.radius + delta })}
                     onGain={
                       lens.type === 'ela'
                         ? (delta) => onLensParam(lens.id, { gain: Math.min(40, Math.max(10, lens.gain + delta)) })
