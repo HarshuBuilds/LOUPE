@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import TopTelemetryBar from './components/TopTelemetryBar'
 import SlideTray from './components/SlideTray'
 import LightTable from './components/LightTable'
@@ -118,7 +118,7 @@ export default function App() {
   const noticeTimer = useRef<number | null>(null)
   const zCounter = useRef(2)
 
-  const specimens = [...uploads, ...bundled]
+  const specimens = useMemo(() => [...uploads, ...bundled], [uploads, bundled])
   const active = specimens.find((specimen) => specimen.id === activeId) ?? specimens[0] ?? null
 
   const showNotice = useCallback((message: string) => {
