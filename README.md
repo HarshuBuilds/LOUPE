@@ -7,14 +7,15 @@ is a React + TypeScript + Vite single-page site.
 ## Overview
 
 - Mount a bundled specimen from the slide tray, or upload a local JPEG, PNG or
-  WebP file.
+  WebP file. Uploaded slides can be removed individually.
 - Drag the lens rings across the photograph. Lenses that overlap form a
   compound optic: filters stack inside the overlap, and a magnifier reads
   through any filter in front of it.
-- Pin swatch cards and forensic report cards to the pinboard, copy their CSS,
-  or export all cards as a ZIP.
-- The interfaces keep keyboard control, modal focus trapping, live status
-  announcements and reduced-motion behaviour.
+- Pin swatch cards and forensic report cards to the pinboard. Cards persist in
+  browser storage across reloads, can be unpinned one at a time, or cleared
+  together. Copy a card's CSS, or export all cards as a ZIP.
+- The interfaces keep keyboard control, touch-friendly lens controls, modal
+  focus trapping, live status announcements and reduced-motion behaviour.
 
 ## The four lenses
 
@@ -26,17 +27,48 @@ is a React + TypeScript + Vite single-page site.
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, plus a metadata scrub export at native resolution. |
 
 Each lens supports wheel aperture changes, Shift + wheel parameters, Alt + wheel
-dither dot scale, and the action button to eject a card or export a file.
+dither dot scale, and the action button to eject a card or export a file. Every
+lens also carries an accessible aperture stepper (`−` / `+` buttons next to the
+`Ø` readout) so you can resize it without a scroll wheel; the forensics lens
+has a separate gain stepper. On touch screens and coarse pointers, pill,
+stepper and close targets grow to 40–44 px, and lens dragging sets
+`touch-action: none` so the page does not scroll while you move the glass.
+
+## Pinboard
+
+- Pinning a swatch or report card stores its PNG data URL, CSS, JSON and labels
+  in `localStorage`, so pinned cards survive a page reload. Stored entries are
+  schema-checked; malformed or duplicate cards are ignored.
+- If the browser storage quota is exceeded, the oldest cards are dropped from
+  storage until the rest fits. The in-memory board is never cleared by a write
+  failure.
+- `CLEAR ALL` appears only when cards exist. The first press arms it, and the
+  second clears every card from state and storage. Pressing it once and waiting
+  three seconds disarms it.
+- Cards restored from storage still download as PNG and copy CSS/JSON.
+
+## Slide tray and uploads
+
+- Uploaded local files join the bundled slides in the tray. Each upload is
+  checked against the format, size (40 MB), edge (12,000 px) and total pixel
+  (80 MP) limits before it is mounted.
+- Up to five uploads can be mounted at once. When the tray is full, the upload
+  control shows the limit and rejects another file with a status message;
+  remove an uploaded slide to make room.
+- Uploaded slides have a remove (`×`) button. Removing the active slide selects
+  the next slide in its place (or the previous one at the end of the tray) and
+  resets the lenses for the newly selected slide.
 
 ## Keyboard shortcuts
 
 | Input | Action |
 | --- | --- |
 | `A` / `B` / `C` / `D` | Mount or remove a lens |
+| `[` / `]` | Previous / next slide |
+| `[` / `]` (lens focused) | Rotate the bezel |
 | `↑` `↓` `←` `→` | Move the focused lens |
 | `Shift` + arrows | Move in coarse steps |
 | `+` / `−` | Open or close the aperture |
-| `[` / `]` | Rotate the bezel |
 | Mouse wheel | Aperture |
 | `Shift` + wheel | Gain (forensics) · threshold (dither) |
 | `Alt` + wheel | Dither dot scale |
@@ -45,7 +77,9 @@ dither dot scale, and the action button to eject a card or export a file.
 | `Escape` | Close the shortcut sheet |
 
 The shortcut sheet is a modal dialog: focus stays inside it, and closing it
-returns focus to the control you used before.
+returns focus to the control you used before. Slide shortcuts are ignored while
+typing in an input or while the shortcut sheet is open. When a lens is focused,
+`[` and `]` rotate that lens's bezel instead of changing slides.
 
 ## Scripts
 
@@ -56,10 +90,14 @@ test runner) and npm.
 npm ci            # install exact dependencies from the lockfile
 npm run dev       # start the Vite dev server on http://localhost:3000
 npm run build     # typecheck (tsc --noEmit) and build the production bundle
-npm run preview   # preview the production build
+npm run lint      # lint TypeScript and React sources with ESLint
 npm test          # run the unit tests with node --test
+npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
+
+GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
+for every push to `main` and every pull request.
 
 ## Specimen preparation
 
