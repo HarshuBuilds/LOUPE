@@ -368,33 +368,16 @@ export function ditherRegion(
   return image
 }
 
-/* Palette math lives in opticsCore so the worker and the Node tests share it. */
+/* Palette and colour math lives in opticsCore so the worker and the Node tests share it. */
 
-export function relativeLuminance(rgb: { r: number; g: number; b: number }): number {
-  const channel = (v: number) => {
-    const s = v / 255
-    return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
-  }
-  return 0.2126 * channel(rgb.r) + 0.7152 * channel(rgb.g) + 0.0722 * channel(rgb.b)
-}
-
-export function contrastRatio(
-  a: { r: number; g: number; b: number },
-  b: { r: number; g: number; b: number },
-): number {
-  const la = relativeLuminance(a)
-  const lb = relativeLuminance(b)
-  const light = Math.max(la, lb)
-  const dark = Math.min(la, lb)
-  return (light + 0.05) / (dark + 0.05)
-}
-
-export function wcagGrade(ratio: number): string {
-  if (ratio >= 7) return 'AAA'
-  if (ratio >= 4.5) return 'AA'
-  if (ratio >= 3) return 'AA LARGE'
-  return 'FAIL'
-}
+export {
+  contrastRatio,
+  formatOklch,
+  relativeLuminance,
+  srgbToOklch,
+  wcagGrade,
+} from './opticsCore'
+export type { Oklch } from './opticsCore'
 
 /* -------------------------------------------------------- geometry --- */
 
@@ -429,43 +412,6 @@ export function clientToSource(
     x: Math.max(0, Math.min(specimen.w - 1, (clientX - rect.left) * sx)),
     y: Math.max(0, Math.min(specimen.h - 1, (clientY - rect.top) * sy)),
   }
-}
-
-/* ------------------------------------------------------------- OKLCH --- */
-
-export interface Oklch {
-  l: number
-  c: number
-  h: number
-}
-
-export function srgbToOklch(r: number, g: number, b: number): Oklch {
-  const lin = (v: number) => {
-    const s = v / 255
-    return s <= 0.04045 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4)
-  }
-  const lr = lin(r)
-  const lg = lin(g)
-  const lb = lin(b)
-
-  const l = 0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb
-  const m = 0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb
-  const s = 0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb
-  const lc = Math.cbrt(l)
-  const mc = Math.cbrt(m)
-  const sc = Math.cbrt(s)
-
-  const L = 0.2104542553 * lc + 0.793617785 * mc - 0.0040720468 * sc
-  const A = 1.9779984951 * lc - 2.428592205 * mc + 0.4505937099 * sc
-  const B = 0.0259040371 * lc + 0.7827717662 * mc - 0.808675766 * sc
-  let h = (Math.atan2(B, A) * 180) / Math.PI
-  if (h < 0) h += 360
-  return { l: L * 100, c: Math.hypot(A, B), h }
-}
-
-export function formatOklch(r: number, g: number, b: number): string {
-  const { l, c, h } = srgbToOklch(r, g, b)
-  return `oklch(${l.toFixed(1)}% ${c.toFixed(3)} ${h.toFixed(1)})`
 }
 
 /* ------------------------------------------------------ chroma seed --- */

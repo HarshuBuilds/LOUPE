@@ -37,13 +37,20 @@ export function circlePair(a: Circle, b: Circle): CirclePair {
   const dx = b.cx - a.cx
   const dy = b.cy - a.cy
   const d = Math.hypot(dx, dy)
-  const hit = d < a.r + b.r
+  const hit = a.r > 0 && b.r > 0 && d < a.r + b.r
   const mid = { x: (a.cx + b.cx) / 2, y: (a.cy + b.cy) / 2 }
   if (!hit) return { hit: false, d, depth: 0, mid, arcs: null }
 
   // Concentric (or near-concentric) lenses: the intersection is the smaller
   // circle and there is no arc pair to compute, but they are fully compounded.
   if (d < 1) return { hit: true, d, depth: 1, mid: { x: a.cx, y: a.cy }, arcs: null }
+
+  // One circle enclosed by the other: the intersection is the smaller lens,
+  // so there are no boundary intersection arcs either.
+  const [inner, outer] = a.r <= b.r ? [a, b] : [b, a]
+  if (d + inner.r <= outer.r) {
+    return { hit: true, d, depth: 1, mid: { x: inner.cx, y: inner.cy }, arcs: null }
+  }
 
   const depth = Math.min(1, (a.r + b.r - d) / (2 * Math.min(a.r, b.r)))
   const phi = Math.atan2(dy, dx)
