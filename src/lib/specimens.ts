@@ -14,6 +14,9 @@ import type { ForensicInfo, Specimen, SpecimenProvenance } from './types'
 
 const BASE = import.meta.env.BASE_URL
 
+export const MAX_UPLOAD_SLIDES = 5
+export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+
 const PLAN = [
   { slot: '01-camera-exif.jpg', label: 'SPECIMEN 01', role: 'EXIF / PRIVACY' },
   { slot: '02-color-study.jpg', label: 'SPECIMEN 02', role: 'COLOUR / PRINT' },

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react'
+import { MAX_UPLOAD_BYTES, MAX_UPLOAD_SLIDES } from '../lib/specimens'
 import type { Specimen } from '../lib/types'
 
 interface Props {
@@ -6,8 +7,11 @@ interface Props {
   activeId: string
   onSelect: (id: string) => void
   onUpload: (file: File) => void
+  onRemove: (id: string) => void
   busy: boolean
 }
+
+const isUploaded = (specimen: Specimen) => specimen.id.startsWith('upload-')
 
 function SlideThumb({ specimen }: { specimen: Specimen }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
@@ -32,8 +36,10 @@ function SlideThumb({ specimen }: { specimen: Specimen }) {
   return <canvas ref={ref} className="slide-thumb" aria-hidden="true" />
 }
 
-export default function SlideTray({ specimens, activeId, onSelect, onUpload, busy }: Props) {
+export default function SlideTray({ specimens, activeId, onSelect, onUpload, onRemove, busy }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const uploadCount = specimens.filter(isUploaded).length
+  const atLimit = uploadCount >= MAX_UPLOAD_SLIDES
 
   return (
     <aside className="tray" aria-label="Specimen tray">
@@ -43,31 +49,46 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, bus
       </header>
 
       <div className="tray-list">
-        {specimens.map((specimen) => (
-          <button
-            key={specimen.id}
-            type="button"
-            className={`slide ${specimen.id === activeId ? 'is-active' : ''}`}
-            onClick={() => onSelect(specimen.id)}
-            aria-pressed={specimen.id === activeId}
-          >
-            <span className="slide-mount">
-              <span className="slide-sprockets" aria-hidden="true" />
-              <SlideThumb specimen={specimen} />
-              <span className="slide-number mono">{specimen.label.replace('SPECIMEN ', '')}</span>
-            </span>
-            <span className="slide-meta">
-              <span className="slide-name mono">{specimen.filename}</span>
-              <span className="slide-role engraved">{specimen.role}</span>
-              <span className="slide-tags mono">
-                <span className="tag">CC0</span>
-                {specimen.gps ? <span className="tag tag-risk">GPS</span> : null}
-                {specimen.forensic ? <span className="tag tag-accent">EDIT</span> : null}
-              </span>
-            </span>
-            <span className="slide-led" aria-hidden="true" />
-          </button>
-        ))}
+        {specimens.map((specimen) => {
+          const removable = isUploaded(specimen)
+          return (
+            <div className="slide-wrap" key={specimen.id}>
+              <button
+                type="button"
+                className={`slide ${specimen.id === activeId ? 'is-active' : ''} ${removable ? 'has-remove' : ''}`}
+                onClick={() => onSelect(specimen.id)}
+                aria-pressed={specimen.id === activeId}
+              >
+                <span className="slide-mount">
+                  <span className="slide-sprockets" aria-hidden="true" />
+                  <SlideThumb specimen={specimen} />
+                  <span className="slide-number mono">{specimen.label.replace('SPECIMEN ', '')}</span>
+                </span>
+                <span className="slide-meta">
+                  <span className="slide-name mono">{specimen.filename}</span>
+                  <span className="slide-role engraved">{specimen.role}</span>
+                  <span className="slide-tags mono">
+                    <span className="tag">CC0</span>
+                    {specimen.gps ? <span className="tag tag-risk">GPS</span> : null}
+                    {specimen.forensic ? <span className="tag tag-accent">EDIT</span> : null}
+                  </span>
+                </span>
+                <span className="slide-led" aria-hidden="true" />
+              </button>
+              {removable ? (
+                <button
+                  type="button"
+                  className="slide-remove"
+                  onClick={() => onRemove(specimen.id)}
+                  aria-label={`Remove uploaded slide ${specimen.filename}`}
+                  title="Remove slide"
+                >
+                  ×
+                </button>
+              ) : null}
+            </div>
+          )
+        })}
       </div>
 
       <div
@@ -81,13 +102,20 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, bus
           if (file) onUpload(file)
         }}
       >
-        <button type="button" className="dropzone-btn" onClick={() => inputRef.current?.click()}>
+        <button
+          type="button"
+          className="dropzone-btn"
+          onClick={() => inputRef.current?.click()}
+          title={atLimit ? 'Upload limit reached — remove an uploaded slide first' : undefined}
+        >
           <span className="dropzone-plus" aria-hidden="true">
             +
           </span>
           <span>
-            <span className="engraved">DROP IMAGE</span>
-            <span className="dropzone-sub mono">PNG · JPEG · WEBP</span>
+            <span className="engraved">{atLimit ? 'TRAY FULL' : 'DROP IMAGE'}</span>
+            <span className="dropzone-sub mono">
+              PNG · JPEG · WEBP · {MAX_UPLOAD_BYTES / 1024 / 1024} MB MAX
+            </span>
           </span>
         </button>
         <input
@@ -103,8 +131,12 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, bus
         />
       </div>
 
-      <footer className="tray-foot mono">
-        {busy ? 'MOUNTING…' : 'LOCAL FILES · NO NETWORK'}
+      <footer className={`tray-foot mono ${atLimit ? 'is-limit' : ''}`}>
+        {busy
+          ? 'MOUNTING…'
+          : atLimit
+            ? `UPLOAD LIMIT ${uploadCount}/${MAX_UPLOAD_SLIDES} · REMOVE A SLIDE`
+            : `LOCAL FILES · ${uploadCount}/${MAX_UPLOAD_SLIDES} UPLOADS`}
       </footer>
     </aside>
   )

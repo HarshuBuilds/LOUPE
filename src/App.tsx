@@ -5,7 +5,12 @@ import LightTable from './components/LightTable'
 import LensDock from './components/LensDock'
 import Pinboard from './components/Pinboard'
 import ShortcutSheet from './components/ShortcutSheet'
-import { loadSpecimens, specimenFromFile } from './lib/specimens'
+import {
+  MAX_UPLOAD_BYTES,
+  MAX_UPLOAD_SLIDES,
+  loadSpecimens,
+  specimenFromFile,
+} from './lib/specimens'
 import { exportAllZip, loadPins, savePins } from './lib/cards'
 import { sound } from './lib/soundEngine'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
@@ -261,6 +266,11 @@ export default function App() {
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
+    if (uploads.length >= MAX_UPLOAD_SLIDES) {
+      showNotice(`SLIDE TRAY FULL · ${MAX_UPLOAD_SLIDES} UPLOAD LIMIT · REMOVE A SLIDE TO ADD MORE`)
+      sound.click()
+      return
+    }
     const looksReadable =
       /^image\/(jpeg|png|webp)$/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name)
     if (!looksReadable) {
@@ -268,15 +278,15 @@ export default function App() {
       sound.click()
       return
     }
-    if (file.size > 40 * 1024 * 1024) {
-      showNotice('FILE REJECTED · 40 MB LIMIT')
+    if (file.size > MAX_UPLOAD_BYTES) {
+      showNotice(`FILE REJECTED · ${MAX_UPLOAD_BYTES / 1024 / 1024} MB LIMIT`)
       sound.click()
       return
     }
     setBusyUpload(true)
     try {
       const specimen = await specimenFromFile(file)
-      setUploads((prev) => [specimen, ...prev].slice(0, 5))
+      setUploads((prev) => [specimen, ...prev].slice(0, MAX_UPLOAD_SLIDES))
       setActiveId(specimen.id)
       // An upload starts on a clean table: carrying the previous specimen's
       // optics over would compose lenses over an unrelated photograph.
@@ -289,6 +299,24 @@ export default function App() {
     } finally {
       setBusyUpload(false)
     }
+  }
+
+  const removeUpload = (id: string) => {
+    if (!id.startsWith('upload-')) return
+    const index = specimens.findIndex((specimen) => specimen.id === id)
+    if (index < 0) return
+    const remainingUploads = uploads.filter((specimen) => specimen.id !== id)
+    setUploads(remainingUploads)
+    if (activeId === id) {
+      // Fall through to the slide that takes the removed slot, or the one
+      // before it when the last slide was removed.
+      const remaining = [...remainingUploads, ...bundled]
+      const neighbor = remaining[Math.min(index, remaining.length - 1)] ?? null
+      setActiveId(neighbor?.id ?? '')
+      setLenses(neighbor ? startingLenses(neighbor) : [])
+      setColdOpen(false)
+    }
+    sound.click()
   }
 
   /* ----------------------------------------------------------------- pins --- */
@@ -343,6 +371,7 @@ export default function App() {
           sound.click()
         }}
         onUpload={(file) => void handleUpload(file)}
+        onRemove={removeUpload}
         busy={busyUpload || loading}
       />
 
