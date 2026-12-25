@@ -29,8 +29,10 @@ html[data-theme='daylight'] {
   --panel-hi: #efece3;
   --border: #c4c0b6;
   --border-hi: #a9a49a;
+  --accent: #a83200;
+  --amber: #7c5200;
   --ink: #17181a;
-  --muted: #6e6a61;
+  --muted: #5f5b53;
   --metal: #c9c4b8;
   --metal-hi: rgba(255, 255, 255, 0.75);
   --metal-lo: rgba(80, 70, 55, 0.28);
