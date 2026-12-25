@@ -68,6 +68,7 @@ stepper and close targets grow to 40–44 px, and lens dragging sets
 | Input | Action |
 | --- | --- |
 | `A` / `B` / `C` / `D` | Mount or remove a lens |
+| `R` | Clear all mounted lenses |
 | `[` / `]` | Previous / next slide |
 | `[` / `]` (lens focused) | Rotate the bezel |
 | `↑` `↓` `←` `→` | Move the focused lens |

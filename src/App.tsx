@@ -221,6 +221,13 @@ export default function App() {
     setLenses((prev) => prev.filter((lens) => lens.id !== id))
   }, [])
 
+  const clearLenses = useCallback(() => {
+    if (!lenses.length) return
+    setLenses([])
+    sound.click()
+    showNotice('ALL LENSES CLEARED')
+  }, [lenses.length, showNotice])
+
   const toggleLens = (type: LensType) => {
     sound.click()
     setLenses((prev) => {
@@ -306,6 +313,12 @@ export default function App() {
         return
       }
 
+      if (event.key.toLowerCase() === 'r') {
+        event.preventDefault()
+        clearLenses()
+        return
+      }
+
       const mount: Record<string, LensType> = { a: 'ela', b: 'chroma', c: 'dither', d: 'sobel' }
       const type = mount[event.key.toLowerCase()]
       if (type) {
@@ -316,7 +329,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
@@ -476,7 +489,7 @@ export default function App() {
         </section>
       )}
 
-      <LensDock active={lenses.map((lens) => lens.type)} onToggle={toggleLens} />
+      <LensDock active={lenses.map((lens) => lens.type)} onToggle={toggleLens} onClear={clearLenses} />
 
       <Pinboard
         pins={pins}

@@ -1375,6 +1375,26 @@ html[data-theme='daylight'] .hex-pip {
   box-shadow: 0 0 5px rgba(255, 176, 0, 0.9);
 }
 
+.dock-btn--clear {
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left-color: var(--border);
+  opacity: 0.62;
+}
+
+.dock-btn--clear:hover:not(:disabled) {
+  opacity: 1;
+}
+
+.dock-btn--clear:disabled {
+  opacity: 0.3;
+  cursor: not-allowed;
+}
+
+.dock-btn--clear:disabled:hover {
+  background: rgba(0, 0, 0, 0.2);
+}
+
 .dock-hint {
   font-size: 7.5px;
   letter-spacing: 0.14em;

@@ -8,6 +8,7 @@ interface Props {
 
 const ROWS: Array<[string, string]> = [
   ['A / B / C / D', 'Mount or remove a lens'],
+  ['R', 'Clear all mounted lenses'],
   ['[ / ]', 'Previous / next slide'],
   ['[ / ] (lens focused)', 'Rotate the bezel'],
   ['↑ ↓ ← →', 'Move the focused lens'],

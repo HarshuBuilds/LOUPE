@@ -15,9 +15,10 @@ export const LENS_SPECS: Array<{
 interface Props {
   active: LensType[]
   onToggle: (type: LensType) => void
+  onClear: () => void
 }
 
-export default function LensDock({ active, onToggle }: Props) {
+export default function LensDock({ active, onToggle, onClear }: Props) {
   return (
     <div className="dock" role="toolbar" aria-label="Optical instrument dock">
       <div className="dock-body">
@@ -45,6 +46,23 @@ export default function LensDock({ active, onToggle }: Props) {
             </button>
           )
         })}
+        <button
+          type="button"
+          className="dock-btn dock-btn--clear"
+          aria-label="Clear all mounted lenses (R)"
+          aria-keyshortcuts="R"
+          title="Clear all mounted lenses · shortcut R"
+          disabled={active.length === 0}
+          onClick={onClear}
+        >
+          <span className="dock-glyph" aria-hidden="true">
+            ◌
+          </span>
+          <span className="dock-text">
+            <span className="dock-code mono">R</span>
+            <span className="dock-name engraved">CLEAR</span>
+          </span>
+        </button>
       </div>
       <div className="dock-hint mono">
         DRAG RING · WHEEL APERTURE · SHIFT PARAM · ALT DOTS · ? KEYS
