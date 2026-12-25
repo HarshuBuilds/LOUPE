@@ -234,7 +234,7 @@ export async function loadSpecimens(): Promise<Specimen[]> {
   return loaded
 }
 
-export async function specimenFromFile(file: File): Promise<Specimen> {
+export async function specimenFromFile(file: File, options?: { id?: string }): Promise<Specimen> {
   const buffer = await file.arrayBuffer()
 
   const size = readImageSize(buffer)
@@ -252,7 +252,7 @@ export async function specimenFromFile(file: File): Promise<Specimen> {
   const prepared = await prepare(buffer, type)
 
   return assemble({
-    id: `upload-${Date.now()}`,
+    id: options?.id ?? `upload-${Date.now()}`,
     filename: file.name,
     label: 'UPLOADED',
     role: 'OPERATOR UPLOAD',

@@ -12,6 +12,12 @@ import {
   specimenFromFile,
 } from './lib/specimens'
 import { exportAllZip, loadPins, savePins } from './lib/cards'
+import {
+  deleteUploadedSlide,
+  getUploadStorage,
+  loadUploadedSlides,
+  saveUploadedSlide,
+} from './lib/uploadStore'
 import { sound } from './lib/soundEngine'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
@@ -133,17 +139,38 @@ export default function App() {
   useEffect(() => {
     let cancelled = false
     setScanning(true)
-    loadSpecimens()
-      .then((list) => {
+
+    // Restore previously uploaded slides from IndexedDB. A missing store or a
+    // corrupt record just means fewer slides, never a failed boot.
+    const restoreUploads = async (): Promise<Specimen[]> => {
+      const storage = await getUploadStorage()
+      const records = await loadUploadedSlides(storage)
+      if (!records.length) return []
+      const settled = await Promise.all(
+        records.map(async (record) => {
+          try {
+            const file = new File([record.blob], record.filename, { type: record.type })
+            return await specimenFromFile(file, { id: record.id })
+          } catch {
+            return null
+          }
+        }),
+      )
+      return settled.filter((specimen): specimen is Specimen => specimen !== null)
+    }
+
+    Promise.all([loadSpecimens(), restoreUploads().catch(() => [] as Specimen[])])
+      .then(([list, restored]) => {
         if (cancelled) return
         setBundled(list)
-        const target = list.find((specimen) => specimen.forensic) ?? list[0]
+        setUploads(restored)
+        const target = restored[0] ?? list.find((specimen) => specimen.forensic) ?? list[0]
         if (target) {
-          // Never stomp a specimen the operator mounted while the bundled slides
-          // were still decoding.
+          // Never stomp a specimen the operator mounted while the slides were
+          // still decoding.
           setActiveId((prev) => prev || target.id)
           setLenses((prev) => (prev.length ? prev : startingLenses(target)))
-          setColdOpen(true)
+          setColdOpen(Boolean(target.forensic))
         }
       })
       .catch((error: Error) => {
@@ -315,6 +342,22 @@ export default function App() {
       const specimen = await specimenFromFile(file)
       setUploads((prev) => [specimen, ...prev].slice(0, MAX_UPLOAD_SLIDES))
       setActiveId(specimen.id)
+      // Persist the file blob and metadata. If IndexedDB is missing or the
+      // quota is full the slide still mounts for this session.
+      void (async () => {
+        const blob = specimen.source ?? file
+        const storage = await getUploadStorage()
+        await saveUploadedSlide(storage, {
+          id: specimen.id,
+          filename: specimen.filename,
+          type: /^image\/(jpeg|png|webp)$/i.test(blob.type) ? blob.type : 'image/jpeg',
+          size: blob.size,
+          width: specimen.nativeWidth,
+          height: specimen.nativeHeight,
+          createdAt: Date.now(),
+          blob,
+        })
+      })()
       // An upload starts on a clean table: carrying the previous specimen's
       // optics over would compose lenses over an unrelated photograph.
       setLenses(startingLenses(specimen))
@@ -334,6 +377,10 @@ export default function App() {
     if (index < 0) return
     const remainingUploads = uploads.filter((specimen) => specimen.id !== id)
     setUploads(remainingUploads)
+    void (async () => {
+      const storage = await getUploadStorage()
+      await deleteUploadedSlide(storage, id)
+    })()
     if (activeId === id) {
       // Fall through to the slide that takes the removed slot, or the one
       // before it when the last slide was removed.

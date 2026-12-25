@@ -58,6 +58,10 @@ stepper and close targets grow to 40–44 px, and lens dragging sets
 - Uploaded slides have a remove (`×`) button. Removing the active slide selects
   the next slide in its place (or the previous one at the end of the tray) and
   resets the lenses for the newly selected slide.
+- Uploaded slides are saved in IndexedDB (file blob plus metadata) and restored
+  on reload. Removing an uploaded slide also deletes its stored record. If
+  IndexedDB is unavailable or the quota is full, the slide still mounts for the
+  current session.
 
 ## Keyboard shortcuts
 
