@@ -657,6 +657,67 @@ html[data-theme='daylight'] .ruler--left {
   z-index: 12;
 }
 
+/* ======================================================= error boundary === */
+
+.boundary-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+.boundary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  max-width: 340px;
+  padding: 22px 24px;
+  text-align: center;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border: 1px solid var(--border-hi);
+  border-radius: 8px;
+  box-shadow: var(--bevel), 0 18px 40px var(--shadow);
+}
+
+.boundary-mark {
+  font-size: 8px;
+  letter-spacing: 0.16em;
+  color: var(--amber);
+}
+
+.boundary-title {
+  margin: 0;
+  font-family: var(--mono);
+  font-size: 13px;
+  letter-spacing: 0.12em;
+  color: var(--ink);
+}
+
+.boundary-body {
+  margin: 0;
+  font-size: 9px;
+  line-height: 1.6;
+  color: var(--muted);
+}
+
+.boundary-reset {
+  padding: 8px 14px;
+  font-family: var(--mono);
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  background: rgba(255, 79, 0, 0.12);
+  border: 1px solid rgba(255, 79, 0, 0.55);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.boundary-reset:hover {
+  color: var(--accent);
+}
+
 .snapshot-btn {
   position: absolute;
   top: 14px;

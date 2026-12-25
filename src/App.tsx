@@ -5,6 +5,7 @@ import LightTable from './components/LightTable'
 import LensDock from './components/LensDock'
 import Pinboard from './components/Pinboard'
 import ShortcutSheet from './components/ShortcutSheet'
+import ErrorBoundary from './components/ErrorBoundary'
 import {
   MAX_UPLOAD_BYTES,
   MAX_UPLOAD_SLIDES,
@@ -462,46 +463,57 @@ export default function App() {
         busy={busyUpload || loading}
       />
 
-      {active ? (
-        <LightTable
-          specimen={active}
-          lenses={lenses}
-          theme={theme}
-          coldOpen={coldOpen && Boolean(active.forensic)}
-          onLensMove={moveLens}
-          onLensParam={patchLens}
-          onLensActivate={promoteLens}
-          onLensClose={removeLens}
-          onEject={addPin}
-          onNotice={showNotice}
-        />
-      ) : (
-        <section className="stage stage--empty" role="main">
-          <div className="boot">
-            <span className="boot-mark">LOUPE</span>
-            <span className="engraved">
-              {loading ? 'CALIBRATING OPTICS · READING SPECIMENS' : 'NO SPECIMEN MOUNTED'}
-            </span>
-            <span className="boot-bar" aria-hidden="true">
-              <span />
-            </span>
-          </div>
-        </section>
-      )}
+      <ErrorBoundary
+        label="LIGHT TABLE"
+        className="stage"
+        onReset={() => {
+          setLenses(active ? startingLenses(active) : [])
+          setColdOpen(false)
+        }}
+      >
+        {active ? (
+          <LightTable
+            specimen={active}
+            lenses={lenses}
+            theme={theme}
+            coldOpen={coldOpen && Boolean(active.forensic)}
+            onLensMove={moveLens}
+            onLensParam={patchLens}
+            onLensActivate={promoteLens}
+            onLensClose={removeLens}
+            onEject={addPin}
+            onNotice={showNotice}
+          />
+        ) : (
+          <section className="stage stage--empty" role="main">
+            <div className="boot">
+              <span className="boot-mark">LOUPE</span>
+              <span className="engraved">
+                {loading ? 'CALIBRATING OPTICS · READING SPECIMENS' : 'NO SPECIMEN MOUNTED'}
+              </span>
+              <span className="boot-bar" aria-hidden="true">
+                <span />
+              </span>
+            </div>
+          </section>
+        )}
+      </ErrorBoundary>
 
       <LensDock active={lenses.map((lens) => lens.type)} onToggle={toggleLens} onClear={clearLenses} />
 
-      <Pinboard
-        pins={pins}
-        onRemove={removePin}
-        onClear={clearPins}
-        onCopy={showNotice}
-        onExportAll={() => {
-          exportAllZip(pins, specimens)
-          showNotice('ARCHIVE WRITTEN · ZIP DOWNLOADED')
-          sound.shutter()
-        }}
-      />
+      <ErrorBoundary label="PINBOARD" className="pinboard">
+        <Pinboard
+          pins={pins}
+          onRemove={removePin}
+          onClear={clearPins}
+          onCopy={showNotice}
+          onExportAll={() => {
+            exportAllZip(pins, specimens)
+            showNotice('ARCHIVE WRITTEN · ZIP DOWNLOADED')
+            sound.shutter()
+          }}
+        />
+      </ErrorBoundary>
 
       <input
         ref={uploadInputRef}

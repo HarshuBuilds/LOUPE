@@ -37,6 +37,7 @@
    clips its overflow, so slide rings sit inside the button edge. */
 .dock-btn:focus-visible,
 .snapshot-btn:focus-visible,
+.boundary-reset:focus-visible,
 .slide:focus-visible,
 .dropzone-btn:focus-visible,
 .slide-remove:focus-visible,
@@ -235,7 +236,8 @@
     min-height: 44px;
   }
 
-  .snapshot-btn {
+  .snapshot-btn,
+  .boundary-reset {
     min-height: 40px;
   }
 
