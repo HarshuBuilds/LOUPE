@@ -767,6 +767,7 @@ export default function LightTable({
         stats,
         gain: lens.gain,
         lensRadius: frame.r,
+        lens: { type: lens.type, x: lens.x, y: lens.y },
         verdict: verdictFor(stats, crop),
         index: ++serialRef.current,
       })
@@ -837,6 +838,7 @@ export default function LightTable({
         stats,
         gain: lens.gain,
         lensRadius: frame.r,
+        lens: { type: lens.type, x: lens.x, y: lens.y },
         verdict,
         index: serial,
       })

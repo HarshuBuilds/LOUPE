@@ -1,6 +1,7 @@
 import { zipSync } from 'fflate'
 import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers'
-import type { DitherOptions, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
+import { buildReportJson } from './reportJson'
+import type { DitherOptions, LensType, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
 
 const SERIF = '"JetBrains Mono", ui-monospace, monospace'
 const SANS = 'Inter, system-ui, -apple-system, sans-serif'
@@ -272,6 +273,7 @@ export interface ReportArgs {
   stats: { pct: number; mean: number; p99: number }
   gain: number
   lensRadius: number
+  lens: { type: LensType; x: number; y: number }
   verdict: SpliceVerdict | null
   index: number
 }
@@ -282,6 +284,7 @@ export function buildReportCard({
   stats,
   gain,
   lensRadius,
+  lens,
   verdict,
   index,
 }: ReportArgs): PinCard {
@@ -398,30 +401,13 @@ export function buildReportCard({
       `  --report-verdict: "${matched ? 'SPLICE SIGNATURE DETECTED' : 'NO COMPRESSION ANOMALY'}";`,
       '}',
     ].join('\n'),
-    json: {
-      kind: 'loupe.report',
-      specimen: specimen.filename,
-      source: specimen.provenance,
-      ela: {
-        gain,
-        regionDeltaPct: Number(stats.pct.toFixed(2)),
-        regionP99: Number(stats.p99.toFixed(2)),
-        lensDiameter: Math.round(lensRadius * 2),
-      },
-      verdict: verdict
-        ? {
-            matched: verdict.matched,
-            ratio: Number(verdict.ratio.toFixed(2)),
-            overlap: Number(verdict.overlap.toFixed(3)),
-            ...(verdict.heuristic
-              ? { heuristic: true, boundaryContrast: Number((verdict.boundaryContrast ?? 0).toFixed(3)) }
-              : {}),
-          }
-        : null,
-      metadata: specimen.exif,
-      tagCount: specimen.tagCount,
-      capturedAt: new Date().toISOString(),
-    },
+    json: buildReportJson({
+      specimen,
+      lens: { type: lens.type, x: lens.x, y: lens.y, radius: lensRadius },
+      stats,
+      gain,
+      verdict,
+    }) as unknown as Record<string, unknown>,
   }
 }
 

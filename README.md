@@ -46,6 +46,10 @@ stepper and close targets grow to 40–44 px, and lens dragging sets
   second clears every card from state and storage. Pressing it once and waiting
   three seconds disarms it.
 - Cards restored from storage still download as PNG and copy CSS/JSON.
+- Report card JSON (`loupe.report.v1`) includes the specimen name and native
+  dimensions, lens type, normalised coordinates and aperture, ELA gain, region
+  delta and p99, and the verdict with overlap and whether it came from the ELA
+  heuristic or a ground-truth splice box.
 
 ## Slide tray and uploads
 
