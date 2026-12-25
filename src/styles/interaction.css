@@ -38,6 +38,7 @@
 .dock-btn:focus-visible,
 .snapshot-btn:focus-visible,
 .boundary-reset:focus-visible,
+.metadata-copy:focus-visible,
 .slide:focus-visible,
 .dropzone-btn:focus-visible,
 .slide-remove:focus-visible,
@@ -237,7 +238,8 @@
   }
 
   .snapshot-btn,
-  .boundary-reset {
+  .boundary-reset,
+  .metadata-copy {
     min-height: 40px;
   }
 

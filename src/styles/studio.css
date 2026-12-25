@@ -657,6 +657,90 @@ html[data-theme='daylight'] .ruler--left {
   z-index: 12;
 }
 
+/* ================================================= metadata inspector === */
+
+.metadata-inspector {
+  position: absolute;
+  top: 14px;
+  left: 18px;
+  z-index: 11;
+  width: min(264px, calc(100% - 36px));
+  padding: 10px 12px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border: 1px solid var(--border-hi);
+  border-radius: 6px;
+  box-shadow: var(--bevel), 0 12px 28px var(--shadow);
+}
+
+.metadata-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.metadata-title {
+  font-size: 8px;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.metadata-copy {
+  padding: 4px 8px;
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  color: var(--ink);
+  background: rgba(255, 79, 0, 0.12);
+  border: 1px solid rgba(255, 79, 0, 0.55);
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.metadata-copy:hover {
+  color: var(--accent);
+}
+
+.metadata-list {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.metadata-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.metadata-row dt {
+  flex: none;
+  font-size: 7.5px;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.metadata-row dd {
+  margin: 0;
+  min-width: 0;
+  font-size: 8.5px;
+  color: var(--ink);
+  text-align: right;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.metadata-row dd.is-empty {
+  color: var(--muted);
+}
+
+.metadata-row dd.is-risk {
+  color: var(--accent);
+}
+
 /* ======================================================= error boundary === */
 
 .boundary-fallback {

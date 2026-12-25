@@ -47,6 +47,7 @@ import type {
 import OpticalLens, { TAU } from './OpticalLens'
 import type { LensProbe } from './OpticalLens'
 import LensControls from './LensControls'
+import MetadataInspector from './MetadataInspector'
 
 const ACTION_LABEL: Record<LensState['type'], string> = {
   ela: 'REPORT',
@@ -144,6 +145,7 @@ export default function LightTable({
 
   const needsEla = lenses.some((lens) => lens.type === 'ela')
   const needsSobel = lenses.some((lens) => lens.type === 'sobel')
+  const showInspector = needsSobel
 
   const ordered = useMemo(() => [...lenses].sort((a, b) => a.z - b.z || a.id.localeCompare(b.id)), [lenses])
 
@@ -1043,6 +1045,8 @@ export default function LightTable({
           </div>
         </div>
       ) : null}
+
+      {showInspector ? <MetadataInspector specimen={specimen} onNotice={onNotice} /> : null}
 
       {layout ? (
         <button
