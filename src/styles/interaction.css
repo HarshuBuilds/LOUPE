@@ -36,6 +36,7 @@
 /* Explicit rings for the tray, dock and pinboard controls. The slide list
    clips its overflow, so slide rings sit inside the button edge. */
 .dock-btn:focus-visible,
+.snapshot-btn:focus-visible,
 .slide:focus-visible,
 .dropzone-btn:focus-visible,
 .slide-remove:focus-visible,
@@ -232,6 +233,10 @@
 
   .dock-btn {
     min-height: 44px;
+  }
+
+  .snapshot-btn {
+    min-height: 40px;
   }
 
   .pin-action,

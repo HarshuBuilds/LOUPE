@@ -16,6 +16,8 @@ is a React + TypeScript + Vite single-page site.
   together. Copy a card's CSS, or export all cards as a ZIP.
 - The interfaces keep keyboard control, touch-friendly lens controls, modal
   focus trapping, live status announcements and reduced-motion behaviour.
+- `SNAPSHOT PNG` in the light table downloads the photograph together with the
+  active lenses as one PNG, named after the specimen.
 
 ## The four lenses
 

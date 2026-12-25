@@ -657,6 +657,31 @@ html[data-theme='daylight'] .ruler--left {
   z-index: 12;
 }
 
+.snapshot-btn {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  z-index: 13;
+  padding: 6px 12px;
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--ink);
+  background: rgba(12, 13, 15, 0.82);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.snapshot-btn:hover {
+  border-color: rgba(255, 79, 0, 0.6);
+  color: var(--accent);
+}
+
+html[data-theme='daylight'] .snapshot-btn {
+  background: rgba(255, 255, 255, 0.82);
+}
+
 .boot {
   display: flex;
   flex-direction: column;

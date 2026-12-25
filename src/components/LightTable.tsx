@@ -25,7 +25,13 @@ import {
 } from '../lib/compound'
 import type { ChromeItem, Circle } from '../lib/compound'
 import { heuristicSpliceVerdict } from '../lib/opticsCore'
-import { buildReportCard, buildSwatchCard, exportDither, exportScrubbed } from '../lib/cards'
+import {
+  buildReportCard,
+  buildSwatchCard,
+  exportDither,
+  exportLightTableSnapshot,
+  exportScrubbed,
+} from '../lib/cards'
 import { sound } from '../lib/soundEngine'
 import type {
   DitherOptions,
@@ -867,6 +873,23 @@ export default function LightTable({
     onNotice('METADATA SCRUBBED · CLEAN JPEG DOWNLOADED')
   }
 
+  const handleSnapshot = async () => {
+    const base = baseRef.current
+    const overlay = overlayRef.current
+    if (!base || !overlay) {
+      onNotice('SNAPSHOT FAILED · LIGHT TABLE NOT READY')
+      return
+    }
+    try {
+      await exportLightTableSnapshot(base, overlay, specimen)
+      sound.shutter()
+      onNotice('LIGHT TABLE SNAPSHOT · PNG DOWNLOADED')
+    } catch {
+      sound.click()
+      onNotice('SNAPSHOT FAILED · CANVAS UNAVAILABLE')
+    }
+  }
+
   /* ------------------------------------------------------- compound HUD --- */
   const compoundBadges = useMemo(() => {
     if (!layout) return []
@@ -1019,6 +1042,18 @@ export default function LightTable({
             ))}
           </div>
         </div>
+      ) : null}
+
+      {layout ? (
+        <button
+          type="button"
+          className="snapshot-btn mono"
+          onClick={() => void handleSnapshot()}
+          aria-label={`Download light table snapshot as PNG (${specimen.filename})`}
+          title="Download the photograph with active lenses as PNG"
+        >
+          SNAPSHOT PNG
+        </button>
       ) : null}
 
       {building ? <div className="scan-badge mono">ELA PASS · ANALYSING PIXELS</div> : null}

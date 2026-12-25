@@ -602,6 +602,39 @@ export async function exportScrubbed(specimen: Specimen) {
   )
 }
 
+/**
+ * Composite the base photograph and the lens overlay into one PNG download.
+ * Rejects when the canvases are empty or the browser cannot encode the PNG.
+ */
+export async function exportLightTableSnapshot(
+  base: HTMLCanvasElement,
+  overlay: HTMLCanvasElement,
+  specimen: Specimen,
+): Promise<void> {
+  const width = base.width
+  const height = base.height
+  if (!width || !height) throw new Error('Light table is not ready')
+  const canvas = makeCanvas(width, height)
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('2D canvas context unavailable')
+  try {
+    ctx.drawImage(base, 0, 0, width, height)
+    if (overlay.width > 0 && overlay.height > 0) ctx.drawImage(overlay, 0, 0, width, height)
+  } catch {
+    throw new Error('Canvas cannot be read')
+  }
+  const blob = await new Promise<Blob | null>((resolve) => {
+    try {
+      canvas.toBlob((result) => resolve(result), 'image/png')
+    } catch {
+      resolve(null)
+    }
+  })
+  if (!blob) throw new Error('PNG encoding failed')
+  const safeName = cleanFilename(specimen.filename) || 'specimen'
+  downloadBlob(blob, `${safeName}-light-table.png`)
+}
+
 export function exportDither(
   specimen: Specimen,
   options: DitherOptions,
