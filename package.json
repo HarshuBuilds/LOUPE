@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "eslint src tests vite.config.ts",
-    "test": "node --test tests/imageSize.test.ts tests/compound.test.ts tests/opticsCore.test.ts",
+    "test": "node --test tests/imageSize.test.ts tests/compound.test.ts tests/opticsCore.test.ts tests/uploadStore.test.ts",
     "preview": "vite preview",
     "specimens": "node scripts/prepare-specimens.mjs"
   },
