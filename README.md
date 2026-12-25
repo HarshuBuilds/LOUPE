@@ -16,8 +16,12 @@ is a React + TypeScript + Vite single-page site.
   together. Copy a card's CSS, or export all cards as a ZIP.
 - The interfaces keep keyboard control, touch-friendly lens controls, modal
   focus trapping, live status announcements and reduced-motion behaviour.
+- The light table and pinboard sit inside reusable error boundaries. If one
+  panel fails to render, it shows an optical-lab fallback card with a
+  `RETRY / RESET` button, and the rest of the app keeps working.
 - `SNAPSHOT PNG` in the light table downloads the photograph together with the
-  active lenses as one PNG, named after the specimen.
+  active lenses as one PNG, named after the specimen. If the canvas is not
+  ready or cannot be encoded, a status notice reports the failure.
 
 ## The four lenses
 
@@ -26,7 +30,7 @@ is a React + TypeScript + Vite single-page site.
 | A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at JPEG q0.75, maps the per-pixel difference and reports region delta, p99 and anomaly ratio. A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
 | B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. |
 | C | DITHER | Dither stamp. Renders the region as a Bayer or Atkinson dot pattern with an adjustable threshold and dot scale, and exports it. |
-| D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, plus a metadata scrub export at native resolution. |
+| D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, a metadata summary inspector, and a metadata scrub export at native resolution. |
 
 Each lens supports wheel aperture changes, Shift + wheel parameters, Alt + wheel
 dither dot scale, and the action button to eject a card or export a file. Every
@@ -35,6 +39,15 @@ lens also carries an accessible aperture stepper (`−` / `+` buttons next to th
 has a separate gain stepper. On touch screens and coarse pointers, pill,
 stepper and close targets grow to 40–44 px, and lens dragging sets
 `touch-action: none` so the page does not scroll while you move the glass.
+
+## Metadata inspector
+
+- Mount the EXIF X-RAY lens (`D`) to open the metadata inspector in the light
+  table. It shows a concise summary: camera make and model, optics, focal
+  length, aperture, shutter speed, ISO, capture date, and GPS presence with
+  coordinates when available.
+- `COPY METADATA` copies the same summary as plain text. Missing tags show a
+dash, overlong values are clamped, and malformed tag entries are ignored.
 
 ## Pinboard
 
@@ -51,7 +64,8 @@ stepper and close targets grow to 40–44 px, and lens dragging sets
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region
   delta and p99, and the verdict with overlap and whether it came from the ELA
-  heuristic or a ground-truth splice box.
+  heuristic or a ground-truth splice box. The `JSON` action on a pin copies
+  this structured payload.
 
 ## Slide tray and uploads
 
@@ -90,7 +104,15 @@ stepper and close targets grow to 40–44 px, and lens dragging sets
 The shortcut sheet is a modal dialog: focus stays inside it, and closing it
 returns focus to the control you used before. Slide shortcuts are ignored while
 typing in an input or while the shortcut sheet is open. When a lens is focused,
-`[` and `]` rotate that lens's bezel instead of changing slides.
+`[` and `]` rotate that lens's bezel instead of changing slides. `R` or the
+subtle `CLEAR` dock action removes every mounted lens from the current slide.
+
+## Themes and contrast
+
+Theme colours live in `src/styles/tokens.css` for the `darkroom` and `daylight`
+themes. Key foreground/background token pairs are checked against WCAG AA
+contrast ratios with the LOUPE contrast helper in `tests/themeTokens.test.ts`
+as part of `npm test`.
 
 ## Scripts
 
@@ -103,12 +125,33 @@ npm run dev       # start the Vite dev server on http://localhost:3000
 npm run build     # typecheck (tsc --noEmit) and build the production bundle
 npm run lint      # lint TypeScript and React sources with ESLint
 npm test          # run the unit tests with node --test
+npm run test:e2e  # run the optional Playwright smoke tests (see below)
 npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
 GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
 for every push to `main` and every pull request.
+
+## Browser smoke tests
+
+`playwright.config.ts` and `e2e/smoke.spec.ts` hold an optional smoke suite that
+covers app load, the shortcut sheet (`?`, `F1` and `Escape`), slide cycling with
+`[` and `]`, lens mounts with `A`–`D`, clearing lenses with `R`, and pinboard
+persistence across reload.
+
+Playwright is deliberately not a project dependency, so `npm ci`, build, lint
+and unit tests stay lightweight. Install it on demand and run the suite:
+
+```bash
+npm install --no-save @playwright/test
+npx playwright install chromium
+npm run test:e2e
+```
+
+The Playwright config starts the Vite dev server on `http://127.0.0.1:4173` for
+the run. Smoke artefacts (`test-results/`, `playwright-report/`) are ignored by
+Git.
 
 ## Specimen preparation
 
