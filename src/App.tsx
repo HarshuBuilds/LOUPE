@@ -21,6 +21,7 @@ import {
 } from './lib/uploadStore'
 import { sound } from './lib/soundEngine'
 import { createRequestGuard, isStaleResult } from './lib/requestGuard'
+import { parseUrlHash, serializeUrlHash } from './lib/urlHash'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -114,7 +115,9 @@ export default function App() {
   const [pins, setPins] = useState<PinCard[]>(() => loadPins())
   const [clearedPins, setClearedPins] = useState<PinCard[] | null>(null)
   const [activeLensId, setActiveLensId] = useState<string | null>(null)
-  const [theme, setTheme] = useState<ThemeName>('darkroom')
+  const [theme, setTheme] = useState<ThemeName>(
+    () => parseUrlHash(typeof window === 'undefined' ? '' : window.location.hash).theme ?? 'darkroom',
+  )
   const [audioOn, setAudioOn] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -175,7 +178,15 @@ export default function App() {
         if (isStale()) return
         setBundled(list)
         setUploads(restored)
-        const target = restored[0] ?? list.find((specimen) => specimen.forensic) ?? list[0]
+        const all = [...restored, ...list]
+        const hashState = parseUrlHash(
+          window.location.hash,
+          all.map((specimen) => specimen.id),
+        )
+        const linked = hashState.specimenId
+          ? all.find((specimen) => specimen.id === hashState.specimenId) ?? null
+          : null
+        const target = linked ?? restored[0] ?? list.find((specimen) => specimen.forensic) ?? list[0]
         if (target) {
           // Never stomp a specimen the operator mounted while the slides were
           // still decoding.
@@ -215,6 +226,19 @@ export default function App() {
   useEffect(() => {
     savePins(pins)
   }, [pins])
+
+  // Keep the URL hash in step with the mounted specimen and theme so reloads
+  // and shared links reopen the same view. replaceState avoids history spam.
+  useEffect(() => {
+    if (!activeId) return
+    const next = serializeUrlHash({ specimenId: activeId, theme })
+    if (window.location.hash === next) return
+    window.history.replaceState(
+      null,
+      '',
+      `${window.location.pathname}${window.location.search}${next}`,
+    )
+  }, [activeId, theme])
 
   /* -------------------------------------------------------------- lenses --- */
   const selectedLensId = useMemo(() => {
