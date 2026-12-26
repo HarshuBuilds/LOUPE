@@ -20,6 +20,7 @@ import {
   saveUploadedSlide,
 } from './lib/uploadStore'
 import { sound } from './lib/soundEngine'
+import { createRequestGuard, isStaleResult } from './lib/requestGuard'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -126,6 +127,8 @@ export default function App() {
   const uploadInputRef = useRef<HTMLInputElement | null>(null)
   const noticeTimer = useRef<number | null>(null)
   const zCounter = useRef(2)
+  const bootGuard = useRef(createRequestGuard())
+  const uploadGuard = useRef(createRequestGuard())
 
   const specimens = useMemo(() => [...uploads, ...bundled], [uploads, bundled])
   const active = specimens.find((specimen) => specimen.id === activeId) ?? specimens[0] ?? null
@@ -141,6 +144,8 @@ export default function App() {
   /* --------------------------------------------------------------- boot --- */
   useEffect(() => {
     let cancelled = false
+    const token = bootGuard.current.begin()
+    const isStale = () => cancelled || !bootGuard.current.isCurrent(token)
     setScanning(true)
 
     // Restore previously uploaded slides from IndexedDB. A missing store or a
@@ -148,12 +153,12 @@ export default function App() {
     const restoreUploads = async (): Promise<Specimen[]> => {
       const storage = await getUploadStorage()
       const records = await loadUploadedSlides(storage)
-      if (!records.length) return []
+      if (!records.length || isStale()) return []
       const settled = await Promise.all(
         records.map(async (record) => {
           try {
             const file = new File([record.blob], record.filename, { type: record.type })
-            return await specimenFromFile(file, { id: record.id })
+            return await specimenFromFile(file, { id: record.id, isStale })
           } catch {
             return null
           }
@@ -162,9 +167,12 @@ export default function App() {
       return settled.filter((specimen): specimen is Specimen => specimen !== null)
     }
 
-    Promise.all([loadSpecimens(), restoreUploads().catch(() => [] as Specimen[])])
+    Promise.all([
+      loadSpecimens({ isStale }),
+      restoreUploads().catch(() => [] as Specimen[]),
+    ])
       .then(([list, restored]) => {
-        if (cancelled) return
+        if (isStale()) return
         setBundled(list)
         setUploads(restored)
         const target = restored[0] ?? list.find((specimen) => specimen.forensic) ?? list[0]
@@ -177,10 +185,11 @@ export default function App() {
         }
       })
       .catch((error: Error) => {
-        if (!cancelled) showNotice(error.message || 'SPECIMEN LOAD FAILED')
+        if (isStale() || isStaleResult(error)) return
+        showNotice(error.message || 'SPECIMEN LOAD FAILED')
       })
       .finally(() => {
-        if (cancelled) return
+        if (isStale()) return
         setLoading(false)
         setScanning(false)
       })
@@ -286,6 +295,9 @@ export default function App() {
     (id: string) => {
       const target = specimens.find((specimen) => specimen.id === id)
       if (!target) return
+      // A slide switch supersedes any upload decode still in flight.
+      uploadGuard.current.begin()
+      setBusyUpload(false)
       setActiveId(id)
       setActiveLensId(null)
       // The forensic slide opens composed; every other slide starts as a
@@ -364,9 +376,12 @@ export default function App() {
       sound.click()
       return
     }
+    const token = uploadGuard.current.begin()
+    const isStale = () => !uploadGuard.current.isCurrent(token)
     setBusyUpload(true)
     try {
-      const specimen = await specimenFromFile(file)
+      const specimen = await specimenFromFile(file, { isStale })
+      if (isStale()) return
       setUploads((prev) => [specimen, ...prev].slice(0, MAX_UPLOAD_SLIDES))
       setActiveId(specimen.id)
       setActiveLensId(null)
@@ -393,9 +408,10 @@ export default function App() {
       showNotice(`SPECIMEN MOUNTED · ${specimen.filename.toUpperCase()}`)
       sound.shutter()
     } catch (error) {
+      if (isStale() || isStaleResult(error)) return
       showNotice((error as Error).message || 'SPECIMEN REJECTED')
     } finally {
-      setBusyUpload(false)
+      if (!isStale()) setBusyUpload(false)
     }
   }
 

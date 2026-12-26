@@ -128,6 +128,8 @@ async function buildEla(
   return { pixels: rgbaFromRgb(display, w, h), raw, normalization, p995 }
 }
 
+let latestElaId = 0
+
 scope.addEventListener('message', (event: MessageEvent) => {
   const request = event.data as Request
   if (!request || typeof request.id !== 'number') return
@@ -148,12 +150,19 @@ scope.addEventListener('message', (event: MessageEvent) => {
     return
   }
 
+  latestElaId = request.id
   buildEla(request.pixels, request.width, request.height, request.quality)
-    .then((result) =>
+    .then((result) => {
+      // A newer quality or specimen request superseded this pass: drop it
+      // instead of transferring stale buffers back to the main thread.
+      if (request.id !== latestElaId) {
+        respond({ ok: false, error: 'STALE ELA REQUEST' })
+        return
+      }
       respond(
         { ok: true, ...result, width: request.width, height: request.height },
         [result.pixels.buffer, result.raw.buffer],
-      ),
-    )
+      )
+    })
     .catch((error: Error) => respond({ ok: false, error: error.message }))
 })

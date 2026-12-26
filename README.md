@@ -33,7 +33,11 @@ is a React + TypeScript + Vite single-page site.
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, a metadata summary inspector, and a metadata scrub export at native resolution. |
 
 Each lens supports wheel aperture changes, Shift + wheel parameters, Alt + wheel
-dither dot scale, and the action button to eject a card or export a file. Every
+dither dot scale, and the action button to eject a card or export a file.
+Derived ELA layers are cached by specimen and quality, so switching back to a
+quality reuses the layer. Specimen loading and worker decode/ELA requests carry
+a request token, so late results from a superseded slide or quality change are
+discarded instead of shown. Every
 lens also carries an accessible aperture stepper (`−` / `+` buttons next to the
 `Ø` readout) so you can resize it without a scroll wheel; the forensics lens
 has a separate gain stepper. On touch screens and coarse pointers, pill,

@@ -1,5 +1,7 @@
 import type { DitherMode, DitherOptions, DitherTone, Layout, LensState, Specimen } from './types'
 import { elaInWorker, opticsWorkerSupported } from './opticsWorker'
+import { StaleResultError } from './requestGuard'
+import type { RequestToken } from './requestGuard'
 import {
   MAX_WORKING_EDGE,
   chromaSeedFromPixels,
@@ -150,16 +152,20 @@ export interface ElaLayer {
 export async function buildElaLayer(
   source: HTMLCanvasElement,
   qualityPercent: number = DEFAULT_ELA_QUALITY,
+  token?: RequestToken,
 ): Promise<ElaLayer> {
   const w = source.width
   const h = source.height
   const quality = clampElaQuality(qualityPercent)
   const fraction = quality / 100
 
+  if (token?.isStale()) throw new StaleResultError()
+
   if (opticsWorkerSupported()) {
     try {
       const pixels = ctx2d(source).getImageData(0, 0, w, h).data
-      const result = await elaInWorker(pixels, w, h, fraction)
+      const result = await elaInWorker(pixels, w, h, fraction, token)
+      if (token?.isStale()) throw new StaleResultError()
       return {
         canvas: canvasFromPixels(result.pixels, w, h),
         raw: result.raw,
@@ -169,12 +175,13 @@ export async function buildElaLayer(
         normalization: result.normalization,
         p995: result.p995,
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof StaleResultError || token?.isStale()) throw new StaleResultError()
       // The worker is a performance path, not a requirement: fall through.
     }
   }
 
-  return buildElaLayerLocal(source, w, h, quality)
+  return buildElaLayerLocal(source, w, h, quality, token)
 }
 
 /** Main-thread fallback for engines without a usable worker. */
@@ -183,10 +190,12 @@ async function buildElaLayerLocal(
   w: number,
   h: number,
   quality: number,
+  token?: RequestToken,
 ): Promise<ElaLayer> {
   const original = ctx2d(source).getImageData(0, 0, w, h).data
   const url = source.toDataURL('image/jpeg', quality / 100)
   const img = await loadImage(url)
+  if (token?.isStale()) throw new StaleResultError()
 
   const scratch = makeCanvas(w, h)
   const sctx = ctx2d(scratch)

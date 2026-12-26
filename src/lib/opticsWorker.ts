@@ -6,6 +6,8 @@
  * callers fall back to their main-thread implementations.
  */
 import type { ExifSummary } from './exif'
+import { StaleResultError } from './requestGuard'
+import type { RequestToken } from './requestGuard'
 
 export interface DecodedImage {
   nativeWidth: number
@@ -34,7 +36,11 @@ let broken = false
 let counter = 0
 const pending = new Map<
   number,
-  { resolve: (value: unknown) => void; reject: (error: Error) => void }
+  {
+    resolve: (value: unknown) => void
+    reject: (error: Error) => void
+    token?: RequestToken
+  }
 >()
 
 function failAll(message: string) {
@@ -64,6 +70,12 @@ function getWorker(): Worker | null {
     const entry = pending.get(data.id)
     if (!entry) return
     pending.delete(data.id)
+    // A newer request superseded this one while the worker was busy: drop the
+    // late result instead of handing stale pixels to the caller.
+    if (entry.token?.isStale()) {
+      entry.reject(new StaleResultError())
+      return
+    }
     if (data.ok) entry.resolve(data)
     else entry.reject(new Error(data.error || 'OPTICS WORKER FAILED'))
   })
@@ -83,12 +95,17 @@ export function opticsWorkerSupported(): boolean {
   return !broken && typeof Worker !== 'undefined' && typeof OffscreenCanvas !== 'undefined'
 }
 
-function send<T>(message: Record<string, unknown>, transfer: Transferable[]): Promise<T> {
+function send<T>(
+  message: Record<string, unknown>,
+  transfer: Transferable[],
+  token?: RequestToken,
+): Promise<T> {
+  if (token?.isStale()) return Promise.reject(new StaleResultError())
   const instance = getWorker()
   if (!instance) return Promise.reject(new Error('OPTICS WORKER UNAVAILABLE'))
   const id = ++counter
   return new Promise<T>((resolve, reject) => {
-    pending.set(id, { resolve: resolve as (value: unknown) => void, reject })
+    pending.set(id, { resolve: resolve as (value: unknown) => void, reject, token })
     instance.postMessage({ id, ...message }, transfer)
   })
 }
@@ -101,9 +118,10 @@ export function decodeInWorker(
   buffer: ArrayBuffer,
   type: string,
   maxEdge: number,
+  token?: RequestToken,
 ): Promise<DecodedImage> {
   const copy = buffer.slice(0)
-  return send<DecodedImage>({ kind: 'decode', buffer: copy, type, maxEdge }, [copy])
+  return send<DecodedImage>({ kind: 'decode', buffer: copy, type, maxEdge }, [copy], token)
 }
 
 /** Transfers the pixel buffer. */
@@ -112,9 +130,11 @@ export function elaInWorker(
   width: number,
   height: number,
   quality: number,
+  token?: RequestToken,
 ): Promise<ElaResult> {
   return send<ElaResult>(
     { kind: 'ela', width, height, pixels, quality },
     [pixels.buffer as ArrayBuffer],
+    token,
   )
 }

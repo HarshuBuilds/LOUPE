@@ -26,6 +26,7 @@ import {
 } from '../lib/compound'
 import type { ChromeItem, Circle } from '../lib/compound'
 import { heuristicSpliceVerdict } from '../lib/opticsCore'
+import { StaleResultError, createRequestGuard } from '../lib/requestGuard'
 import {
   buildReportCard,
   buildSwatchCard,
@@ -131,6 +132,8 @@ export default function LightTable({
   const scratchRef = useRef<HTMLCanvasElement | null>(null)
   const serialRef = useRef(0)
   const cacheRef = useRef<Map<string, HTMLCanvasElement>>(new Map())
+  const elaCacheRef = useRef<Map<string, { layer: ElaLayer; median: number }>>(new Map())
+  const elaGuardRef = useRef(createRequestGuard())
   const coldRef = useRef<Set<string>>(new Set())
 
   const [layout, setLayout] = useState<Layout | null>(null)
@@ -191,31 +194,60 @@ export default function LightTable({
 
   /* ------------------------------------------------------ layer build --- */
   useEffect(() => {
-    let cancelled = false
-    setLayers({ ela: null, sobel: null, median: 0 })
     cacheRef.current.clear()
-    if (!needsEla && !needsSobel) return
+  }, [specimen])
 
+  useEffect(() => {
+    let cancelled = false
+    const guard = elaGuardRef.current
+    const token = guard.begin()
+    const isStale = () => cancelled || !guard.isCurrent(token)
+    const sobel = needsSobel ? buildSobelLayer(specimen.lum, specimen.w, specimen.h) : null
+
+    if (!needsEla) {
+      setLayers({ ela: null, sobel, median: 0 })
+      setBuilding(false)
+      return () => {
+        cancelled = true
+      }
+    }
+
+    // Derived ELA layers are keyed by specimen and quality, so switching back
+    // to a previous quality reuses the existing layer without recomputing.
+    const cacheKey = `${specimen.id}|${elaQuality}`
+    const cached = elaCacheRef.current.get(cacheKey)
+    if (cached) {
+      setLayers({ ela: cached.layer, sobel, median: cached.median })
+      setBuilding(false)
+      return () => {
+        cancelled = true
+      }
+    }
+
+    setLayers({ ela: null, sobel: null, median: 0 })
     setBuilding(true)
     ;(async () => {
       try {
-        const ela = needsEla ? await buildElaLayer(specimen.work, elaQuality) : null
-        const sobel = needsSobel ? buildSobelLayer(specimen.lum, specimen.w, specimen.h) : null
-        if (cancelled) return
-        let median = 0
-        if (ela) {
-          const samples: number[] = []
-          for (let i = 0; i < ela.raw.length; i += 3 * 41) samples.push(ela.raw[i])
-          samples.sort((a, b) => a - b)
-          // Flat facades can yield a zero median; floor it in raw units so the
-          // splice ratio stays a strength measurement rather than 1/0.
-          median = Math.max(samples[Math.floor(samples.length / 2)] ?? 0, ela.normalization * 0.35)
+        const ela = await buildElaLayer(specimen.work, elaQuality, { isStale })
+        if (isStale()) return
+        const samples: number[] = []
+        for (let i = 0; i < ela.raw.length; i += 3 * 41) samples.push(ela.raw[i])
+        samples.sort((a, b) => a - b)
+        // Flat facades can yield a zero median; floor it in raw units so the
+        // splice ratio stays a strength measurement rather than 1/0.
+        const median = Math.max(samples[Math.floor(samples.length / 2)] ?? 0, ela.normalization * 0.35)
+        if (elaCacheRef.current.size >= 8) {
+          const oldest = elaCacheRef.current.keys().next().value
+          if (oldest !== undefined) elaCacheRef.current.delete(oldest)
         }
+        elaCacheRef.current.set(cacheKey, { layer: ela, median })
+        if (isStale()) return
         setLayers({ ela, sobel, median })
-      } catch {
-        if (!cancelled) onNotice('ELA PIPELINE FAILED · CANVAS REJECTED')
+      } catch (error) {
+        if (isStale() || error instanceof StaleResultError) return
+        onNotice('ELA PIPELINE FAILED · CANVAS REJECTED')
       } finally {
-        if (!cancelled) setBuilding(false)
+        if (!isStale()) setBuilding(false)
       }
     })()
 

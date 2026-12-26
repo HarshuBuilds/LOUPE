@@ -10,7 +10,14 @@ import {
 } from './layers'
 import { MAX_UPLOAD_EDGE, MAX_UPLOAD_PIXELS, readImageSize } from './imageSize'
 import { decodeInWorker, opticsWorkerSupported } from './opticsWorker'
+import { StaleResultError } from './requestGuard'
+import type { RequestToken } from './requestGuard'
 import type { ForensicInfo, Specimen, SpecimenProvenance } from './types'
+
+export interface LoadOptions {
+  /** Returns true when a newer load or slide switch superseded this request. */
+  isStale?: () => boolean
+}
 
 const BASE = import.meta.env.BASE_URL
 
@@ -88,13 +95,23 @@ async function decodeBitmap(
   }
 }
 
-async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
+async function prepare(
+  buffer: ArrayBuffer,
+  type: string,
+  options?: LoadOptions,
+): Promise<Prepared> {
   const bytes = buffer.byteLength
   const source = new Blob([buffer], { type })
+  const token: RequestToken | undefined = options?.isStale
+    ? { isStale: options.isStale }
+    : undefined
+
+  if (token?.isStale()) throw new StaleResultError()
 
   if (opticsWorkerSupported()) {
     try {
-      const decoded = await decodeInWorker(buffer, type, MAX_WORKING_EDGE)
+      const decoded = await decodeInWorker(buffer, type, MAX_WORKING_EDGE, token)
+      if (token?.isStale()) throw new StaleResultError()
       return {
         canvas: canvasFromPixels(decoded.pixels, decoded.width, decoded.height),
         source,
@@ -108,7 +125,8 @@ async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
         exif: decoded.exif,
         bytes,
       }
-    } catch {
+    } catch (error) {
+      if (error instanceof StaleResultError || token?.isStale()) throw new StaleResultError()
       // The worker decoded a copy, so the original buffer is intact and the
       // main-thread fallback below takes over.
     }
@@ -119,11 +137,18 @@ async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
   try {
     bitmap = await decodeBitmap(source, header)
   } catch {
+    if (token?.isStale()) throw new StaleResultError()
     throw new Error(DECODE_FAILED)
+  }
+  if (token?.isStale()) {
+    bitmap.close?.()
+    throw new StaleResultError()
   }
 
   try {
     const { canvas, w, h } = clampToWorking(bitmap)
+    const exif = await summarizeExif(buffer)
+    if (token?.isStale()) throw new StaleResultError()
     return {
       canvas,
       source,
@@ -134,7 +159,7 @@ async function prepare(buffer: ArrayBuffer, type: string): Promise<Prepared> {
       nativeHeight: header?.height ?? bitmap.height,
       lum: buildLuminance(canvas),
       chromaSeed: findChromaSeed(canvas, w, h, Math.round(Math.min(w, h) * 0.15)),
-      exif: await summarizeExif(buffer),
+      exif,
       bytes,
     }
   } finally {
@@ -150,10 +175,12 @@ interface AssembleInput {
   prepared: Prepared
   provenance: SpecimenProvenance
   forensic?: ForensicInfo
+  isStale?: () => boolean
 }
 
 async function assemble(input: AssembleInput): Promise<Specimen> {
   const { prepared } = input
+  if (input.isStale?.()) throw new StaleResultError()
   // Refuse early if the pixels are not readable, instead of failing mid-eject.
   if (!assertCanvasReadable(prepared.canvas)) throw new Error('CANVAS TAINTED · SPECIMEN REJECTED')
 
@@ -179,7 +206,8 @@ async function assemble(input: AssembleInput): Promise<Specimen> {
   }
 }
 
-export async function loadSpecimens(): Promise<Specimen[]> {
+export async function loadSpecimens(options?: LoadOptions): Promise<Specimen[]> {
+  const stale = () => Boolean(options?.isStale?.())
   let credits: CreditsFile = { specimens: [] }
   try {
     const res = await fetch(`${BASE}specimens/credits.json`, {
@@ -203,10 +231,13 @@ export async function loadSpecimens(): Promise<Specimen[]> {
       })
       if (!res.ok) throw new Error(`Could not load ${plan.slot} (${res.status})`)
       const buffer = await res.arrayBuffer()
-      const prepared = await prepare(buffer, 'image/jpeg')
+      if (stale()) throw new StaleResultError()
+      const prepared = await prepare(buffer, 'image/jpeg', options)
+      if (stale()) throw new StaleResultError()
       const credit = credits.specimens.find((s) => s.slot === plan.slot)
 
       return assemble({
+        isStale: options?.isStale,
         id: plan.slot,
         filename: plan.slot,
         label: plan.label,
@@ -224,6 +255,7 @@ export async function loadSpecimens(): Promise<Specimen[]> {
     }),
   )
 
+  if (stale()) throw new StaleResultError()
   const loaded = results.flatMap((result) => (result.status === 'fulfilled' ? [result.value] : []))
   if (!loaded.length) {
     // Surface a failure only when every slide failed; one broken slide must
@@ -234,8 +266,12 @@ export async function loadSpecimens(): Promise<Specimen[]> {
   return loaded
 }
 
-export async function specimenFromFile(file: File, options?: { id?: string }): Promise<Specimen> {
+export async function specimenFromFile(
+  file: File,
+  options?: LoadOptions & { id?: string },
+): Promise<Specimen> {
   const buffer = await file.arrayBuffer()
+  if (options?.isStale?.()) throw new StaleResultError()
 
   const size = readImageSize(buffer)
   if (size && (Math.max(size.width, size.height) > MAX_UPLOAD_EDGE || size.width * size.height > MAX_UPLOAD_PIXELS)) {
@@ -249,7 +285,8 @@ export async function specimenFromFile(file: File, options?: { id?: string }): P
     file.type ||
     (/\.png$/i.test(file.name) ? 'image/png' : /\.webp$/i.test(file.name) ? 'image/webp' : 'image/jpeg')
 
-  const prepared = await prepare(buffer, type)
+  const prepared = await prepare(buffer, type, options)
+  if (options?.isStale?.()) throw new StaleResultError()
 
   return assemble({
     id: options?.id ?? `upload-${Date.now()}`,
@@ -257,6 +294,7 @@ export async function specimenFromFile(file: File, options?: { id?: string }): P
     label: 'UPLOADED',
     role: 'OPERATOR UPLOAD',
     prepared,
+    isStale: options?.isStale,
     provenance: {
       title: file.name,
       page: '',
