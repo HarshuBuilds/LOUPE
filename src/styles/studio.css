@@ -1156,20 +1156,6 @@ html[data-theme='daylight'] .probe-line {
   cursor: not-allowed;
 }
 
-.lens-zoom {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  padding: 2px 6px;
-  font-size: 7px;
-  letter-spacing: 0.13em;
-  color: var(--amber);
-  background: rgba(8, 9, 11, 0.82);
-  border: 1px solid rgba(255, 176, 0, 0.4);
-  border-radius: 999px;
-  pointer-events: none;
-  z-index: 6;
-}
-
 .lens-pill--close {
   cursor: pointer;
   padding: 4px 7px;
@@ -1217,30 +1203,6 @@ html[data-theme='daylight'] .compound-badge {
   text-shadow: none;
 }
 
-.lens-grip {
-  position: absolute;
-  top: -18px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 34px;
-  height: 10px;
-  border-radius: 2px;
-  background: linear-gradient(180deg, var(--metal-hi), var(--metal));
-  border: 1px solid rgba(0, 0, 0, 0.45);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 2px;
-  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.28);
-}
-
-.lens-grip > span {
-  display: block;
-  width: 1px;
-  height: 5px;
-  background: rgba(0, 0, 0, 0.45);
-}
-
 .lens-pill {
   position: absolute;
   transform: translate(-50%, -50%);
@@ -1280,7 +1242,6 @@ html[data-theme='daylight'] .compound-badge {
 
 .lens-controls-layer .lens-pill,
 .lens-controls-layer .lens-stepper,
-.lens-controls-layer .lens-mode-single,
 .lens-controls-layer .lens-quality,
 .lens-controls-layer .lens-dither {
   pointer-events: auto;
@@ -1416,21 +1377,11 @@ html[data-theme='daylight'] .compound-badge {
   background: linear-gradient(180deg, rgba(255, 79, 0, 0.4), rgba(255, 79, 0, 0.18));
 }
 
-.lens-pill--ghost {
-  border-color: var(--border-hi);
-  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
-  color: var(--muted);
-}
-
 .lens-pill--risk {
   color: #ff7a45;
   border-color: rgba(255, 79, 0, 0.65);
   background: rgba(255, 79, 0, 0.16);
   pointer-events: none;
-}
-
-.lens-risk {
-  letter-spacing: 0.1em;
 }
 
 .hex-pip {
@@ -1447,33 +1398,6 @@ html[data-theme='daylight'] .compound-badge {
 
 html[data-theme='daylight'] .hex-pip {
   border-color: rgba(0, 0, 0, 0.45);
-}
-
-.hex-pill {
-  position: absolute;
-  transform: translate(-50%, -50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 4px;
-  font-size: 7px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: #f3f2ee;
-  background: rgba(8, 9, 11, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 999px;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.55);
-  pointer-events: none;
-  z-index: 4;
-}
-
-.hex-dot {
-  display: block;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.35);
 }
 
 .sample-node {
@@ -1494,78 +1418,6 @@ html[data-theme='daylight'] .hex-pip {
   width: 4px;
   height: 4px;
   border-radius: 50%;
-}
-
-.lens-telemetry {
-  position: absolute;
-  top: 60%;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 76%;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 2px;
-  padding: 5px 6px;
-  background: rgba(5, 10, 14, 0.74);
-  border: 1px solid rgba(90, 226, 255, 0.35);
-  border-radius: 2px;
-  pointer-events: none;
-  z-index: 4;
-}
-
-.telem-title {
-  font-size: 7px;
-  letter-spacing: 0.16em;
-  color: #7fe7ff;
-}
-
-.telem-scan {
-  font-size: 6px;
-  letter-spacing: 0.06em;
-  color: rgba(255, 176, 0, 0.85);
-}
-
-.lens-mode-single {
-  position: absolute;
-  bottom: 10px;
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 3px 7px;
-  font-family: var(--mono);
-  font-size: 7px;
-  letter-spacing: 0.1em;
-  color: var(--ink);
-  background: rgba(10, 11, 13, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  border-radius: 2px;
-  cursor: pointer;
-  pointer-events: auto;
-  touch-action: manipulation;
-  z-index: 6;
-}
-
-.lens-mode-single:hover {
-  border-color: var(--amber);
-  color: var(--amber);
-}
-
-.lens-mode button {
-  font-family: var(--mono);
-  font-size: 7px;
-  letter-spacing: 0.08em;
-  padding: 3px 6px;
-  color: rgba(243, 242, 238, 0.6);
-  background: rgba(10, 11, 13, 0.82);
-  border: 1px solid rgba(255, 255, 255, 0.16);
-  border-radius: 2px;
-  cursor: pointer;
-}
-
-.lens-mode button.is-on {
-  color: #111214;
-  background: var(--amber);
-  border-color: var(--amber);
 }
 
 /* ============================================================== dock === */
@@ -2151,8 +2003,7 @@ html[data-theme='daylight'] .dock-hint {
     display: none;
   }
 
-  .lens-stepper,
-  .lens-zoom {
+  .lens-stepper {
     display: none;
   }
 

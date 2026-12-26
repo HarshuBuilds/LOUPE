@@ -1,4 +1,4 @@
-import type { DitherMode, DitherOptions, DitherTone, Specimen } from './types'
+import type { DitherMode, DitherOptions, DitherTone } from './types'
 import { DEFAULT_ELA_QUALITY, clampElaQuality } from './elaQuality'
 import { elaInWorker, opticsWorkerSupported } from './opticsWorker'
 import { StaleResultError } from './requestGuard'
@@ -12,7 +12,6 @@ import {
   luminanceFromPixels,
 } from './opticsCore'
 
-export type { DitherOptions }
 export { MAX_WORKING_EDGE, extractPalette, hexOf }
 
 /** Dither algorithms the C lens can render. */
@@ -65,7 +64,7 @@ export function ctx2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D {
   return ctx
 }
 
-export function loadImage(src: string, crossOrigin: string | null = 'anonymous'): Promise<HTMLImageElement> {
+function loadImage(src: string, crossOrigin: string | null = 'anonymous'): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
     // Remote pixels must be requested CORS-clean before decode, or every
@@ -209,7 +208,7 @@ async function buildElaLayerLocal(
   return { canvas: paintEla(display, w, h), raw, w, h, quality, normalization, p995 }
 }
 
-export function paintEla(raw: Uint8Array, w: number, h: number): HTMLCanvasElement {
+function paintEla(raw: Uint8Array, w: number, h: number): HTMLCanvasElement {
   const canvas = makeCanvas(w, h)
   const ctx = ctx2d(canvas)
   const image = ctx.createImageData(w, h)
@@ -332,7 +331,7 @@ function buildBayer(size: number): Float32Array {
   return out
 }
 
-export const BAYER_8 = buildBayer(8)
+const BAYER_8 = buildBayer(8)
 
 /**
  * Dither a source-space rectangle into an output ImageData.
@@ -427,25 +426,6 @@ export {
   srgbToOklch,
   wcagGrade,
 } from './opticsCore'
-export type { Oklch } from './opticsCore'
-
-/* -------------------------------------------------------- geometry --- */
-
-/** Exact client → working-pixel mapping: (clientX − rect.left) · (canvas.width / rect.width). */
-export function clientToSource(
-  clientX: number,
-  clientY: number,
-  rect: { left: number; top: number; width: number; height: number },
-  specimen: Specimen,
-): { x: number; y: number } {
-  const sx = specimen.w / Math.max(1, rect.width)
-  const sy = specimen.h / Math.max(1, rect.height)
-  return {
-    x: Math.max(0, Math.min(specimen.w - 1, (clientX - rect.left) * sx)),
-    y: Math.max(0, Math.min(specimen.h - 1, (clientY - rect.top) * sy)),
-  }
-}
-
 /* ------------------------------------------------------ chroma seed --- */
 
 /**

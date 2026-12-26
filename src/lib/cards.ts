@@ -404,14 +404,16 @@ export function buildReportCard({
       `  --report-verdict: "${matched ? 'SPLICE SIGNATURE DETECTED' : 'NO COMPRESSION ANOMALY'}";`,
       '}',
     ].join('\n'),
-    json: buildReportJson({
-      specimen,
-      lens: { type: lens.type, x: lens.x, y: lens.y, radius: lensRadius },
-      stats,
-      gain,
-      quality,
-      verdict,
-    }) as unknown as Record<string, unknown>,
+    json: {
+      ...buildReportJson({
+        specimen,
+        lens: { type: lens.type, x: lens.x, y: lens.y, radius: lensRadius },
+        stats,
+        gain,
+        quality,
+        verdict,
+      }),
+    },
   }
 }
 
