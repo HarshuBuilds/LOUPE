@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "lint": "eslint src tests vite.config.ts",
-    "test": "node --test tests/imageSize.test.ts tests/compound.test.ts tests/opticsCore.test.ts tests/uploadStore.test.ts tests/reportJson.test.ts tests/themeTokens.test.ts tests/metadata.test.ts tests/requestGuard.test.ts",
+    "test": "node --test tests/imageSize.test.ts tests/compound.test.ts tests/opticsCore.test.ts tests/uploadStore.test.ts tests/reportJson.test.ts tests/themeTokens.test.ts tests/metadata.test.ts tests/requestGuard.test.ts tests/pinboardExport.test.ts tests/urlHash.test.ts tests/elaQuality.test.ts tests/lensGeometry.test.ts",
     "test:e2e": "playwright test",
     "preview": "vite preview",
     "specimens": "node scripts/prepare-specimens.mjs"

@@ -1,4 +1,5 @@
-import type { DitherMode, DitherOptions, DitherTone, Layout, LensState, Specimen } from './types'
+import type { DitherMode, DitherOptions, DitherTone, Specimen } from './types'
+import { DEFAULT_ELA_QUALITY, clampElaQuality } from './elaQuality'
 import { elaInWorker, opticsWorkerSupported } from './opticsWorker'
 import { StaleResultError } from './requestGuard'
 import type { RequestToken } from './requestGuard'
@@ -41,15 +42,15 @@ export function ditherToneOf(threshold: number): DitherTone | null {
  */
 export const ELA_REFERENCE_GAIN = 22
 
-/** Recompression quality presets for the ELA lens, as percentages. */
-export const ELA_QUALITY_PRESETS = [75, 85, 92, 95] as const
-export const MIN_ELA_QUALITY = 50
-export const MAX_ELA_QUALITY = 98
-export const DEFAULT_ELA_QUALITY = 75
+export {
+  DEFAULT_ELA_QUALITY,
+  ELA_QUALITY_PRESETS,
+  MAX_ELA_QUALITY,
+  MIN_ELA_QUALITY,
+  clampElaQuality,
+} from './elaQuality'
 
-export function clampElaQuality(value: number): number {
-  return Math.min(MAX_ELA_QUALITY, Math.max(MIN_ELA_QUALITY, Math.round(value)))
-}
+export { clampLensToSource, sourceRectOf } from './lensGeometry'
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
@@ -429,43 +430,6 @@ export {
 export type { Oklch } from './opticsCore'
 
 /* -------------------------------------------------------- geometry --- */
-
-/**
- * The single authoritative lens → working-canvas rectangle. Every filter,
- * magnifier and sampler derives from this, so a lens can never drift against
- * the base photograph at any window size.
- */
-export function sourceRectOf(
-  lens: LensState,
-  specimen: Pick<Specimen, 'w' | 'h'>,
-  layout: Layout,
-): { x: number; y: number; w: number; h: number; cx: number; cy: number; r: number } {
-  const cx = lens.x * specimen.w
-  const cy = lens.y * specimen.h
-  const r = Math.min(lens.radius / Math.max(0.0001, layout.scale), Math.min(specimen.w, specimen.h) / 2)
-  const x = Math.max(0, Math.min(specimen.w - 2 * r, cx - r))
-  const y = Math.max(0, Math.min(specimen.h - 2 * r, cy - r))
-  return { x, y, w: r * 2, h: r * 2, cx: x + r, cy: y + r, r }
-}
-
-/**
- * Clamp a lens centre so its glass stays inside the sourceRectOf bounds for
- * the current layout. Uses the same fit scaling as the light table frame.
- */
-export function clampLensToSource(
-  lens: LensState,
-  specimen: Pick<Specimen, 'w' | 'h'>,
-  layout: Layout,
-): { x: number; y: number } {
-  const fit = Math.max(0.5, Math.min(1, layout.width / 900))
-  const src = sourceRectOf({ ...lens, radius: lens.radius * fit }, specimen, layout)
-  const ex = Math.min(0.5, src.r / Math.max(1, specimen.w))
-  const ey = Math.min(0.5, src.r / Math.max(1, specimen.h))
-  return {
-    x: Math.min(1 - ex, Math.max(ex, lens.x)),
-    y: Math.min(1 - ey, Math.max(ey, lens.y)),
-  }
-}
 
 /** Exact client → working-pixel mapping: (clientX − rect.left) · (canvas.width / rect.width). */
 export function clientToSource(
