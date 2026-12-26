@@ -1,5 +1,6 @@
 export type LensType = 'ela' | 'chroma' | 'dither' | 'sobel'
 export type DitherMode = 'bayer' | 'atkinson'
+export type DitherTone = 'shadow' | 'mid' | 'highlight'
 export type ThemeName = 'darkroom' | 'daylight'
 
 export interface LensState {
@@ -12,6 +13,8 @@ export interface LensState {
   radius: number
   /** ELA gain, 10..40 */
   gain: number
+  /** ELA JPEG recompression quality, 50..98 */
+  elaQuality: number
   /** Dither luminance threshold, 0..255 */
   threshold: number
   /** Dither dot size in source pixels, 1..6 */

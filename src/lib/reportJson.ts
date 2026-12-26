@@ -16,6 +16,8 @@ export interface ReportJsonInput {
   lens: { type: LensType; x: number; y: number; radius: number }
   stats: { pct: number; mean: number; p99: number }
   gain: number
+  /** JPEG recompression quality percentage used for the ELA pass. */
+  quality?: number
   verdict: SpliceVerdict | null
   capturedAt?: string
 }
@@ -47,6 +49,7 @@ export interface ReportJson {
   }
   ela: {
     gain: number
+    quality: number
     regionDeltaPct: number
     regionP99: number
     lensDiameter: number
@@ -80,6 +83,7 @@ export function buildReportJson(input: ReportJsonInput): ReportJson {
     },
     ela: {
       gain,
+      quality: input.quality ?? 75,
       regionDeltaPct: round(stats.pct, 2),
       regionP99: round(stats.p99, 2),
       lensDiameter: diameter,

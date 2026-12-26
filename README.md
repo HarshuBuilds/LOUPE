@@ -27,7 +27,7 @@ is a React + TypeScript + Vite single-page site.
 
 | Key | Lens | What it does |
 | --- | --- | --- |
-| A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at JPEG q0.75, maps the per-pixel difference and reports region delta, p99 and anomaly ratio. A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
+| A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
 | B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. |
 | C | DITHER | Dither stamp. Renders the region as a Bayer or Atkinson dot pattern with an adjustable threshold and dot scale, and exports it. |
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, a metadata summary inspector, and a metadata scrub export at native resolution. |

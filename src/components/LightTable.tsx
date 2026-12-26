@@ -143,8 +143,10 @@ export default function LightTable({
   const [probeAnnouncement, setProbeAnnouncement] = useState('')
   const announceRef = useRef<{ timer: number | null; pending: string }>({ timer: null, pending: '' })
 
-  const needsEla = lenses.some((lens) => lens.type === 'ela')
+  const elaLens = lenses.find((lens) => lens.type === 'ela')
+  const needsEla = Boolean(elaLens)
   const needsSobel = lenses.some((lens) => lens.type === 'sobel')
+  const elaQuality = elaLens?.elaQuality ?? 75
   const showInspector = needsSobel
 
   const ordered = useMemo(() => [...lenses].sort((a, b) => a.z - b.z || a.id.localeCompare(b.id)), [lenses])
@@ -194,7 +196,7 @@ export default function LightTable({
     setBuilding(true)
     ;(async () => {
       try {
-        const ela = needsEla ? await buildElaLayer(specimen.work) : null
+        const ela = needsEla ? await buildElaLayer(specimen.work, elaQuality) : null
         const sobel = needsSobel ? buildSobelLayer(specimen.lum, specimen.w, specimen.h) : null
         if (cancelled) return
         let median = 0
@@ -217,7 +219,7 @@ export default function LightTable({
     return () => {
       cancelled = true
     }
-  }, [specimen, needsEla, needsSobel, onNotice])
+  }, [specimen, needsEla, needsSobel, elaQuality, onNotice])
 
   /* ---------------------------------------------------------- geometry --- */
   const frameOf = useCallback(
@@ -266,6 +268,7 @@ export default function LightTable({
       const key = [
         lens.type,
         lens.gain,
+        lens.elaQuality,
         lens.threshold,
         lens.dotScale,
         lens.mode,
@@ -774,6 +777,7 @@ export default function LightTable({
         region,
         stats,
         gain: lens.gain,
+        quality: lens.elaQuality,
         lensRadius: frame.r,
         lens: { type: lens.type, x: lens.x, y: lens.y },
         verdict: verdictFor(stats, crop),
@@ -845,6 +849,7 @@ export default function LightTable({
         region,
         stats,
         gain: lens.gain,
+        quality: lens.elaQuality,
         lensRadius: frame.r,
         lens: { type: lens.type, x: lens.x, y: lens.y },
         verdict,
@@ -920,7 +925,7 @@ export default function LightTable({
             'action',
             'close',
             'aperture' as const,
-            ...(lens.type === 'ela' ? ['stepper' as const] : []),
+            ...(lens.type === 'ela' ? ['stepper' as const, 'quality' as const] : []),
             ...(lens.type === 'dither' ? ['mode' as const] : []),
           ] as ChromeItem[],
         })),
@@ -1012,6 +1017,7 @@ export default function LightTable({
                     action={ACTION_LABEL[lens.type]}
                     risk={lens.type === 'sobel' && Boolean(specimen.gps)}
                     gain={lens.type === 'ela' ? lens.gain : undefined}
+                    quality={lens.type === 'ela' ? lens.elaQuality : undefined}
                     aperture={lens.radius}
                     mode={lens.type === 'dither' ? (lens.mode === 'bayer' ? 'BAYER' : 'ATKINSON') : undefined}
                     onAction={() => handleAction(lens, 'primary')}
@@ -1020,6 +1026,11 @@ export default function LightTable({
                     onGain={
                       lens.type === 'ela'
                         ? (delta) => onLensParam(lens.id, { gain: Math.min(40, Math.max(10, lens.gain + delta)) })
+                        : undefined
+                    }
+                    onQuality={
+                      lens.type === 'ela'
+                        ? (value) => onLensParam(lens.id, { elaQuality: value })
                         : undefined
                     }
                     onMode={

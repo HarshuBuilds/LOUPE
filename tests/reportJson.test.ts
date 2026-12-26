@@ -22,6 +22,7 @@ function makeInput(overrides: Partial<ReportJsonInput> = {}): ReportJsonInput {
     lens: { type: 'ela', x: 0.4123456, y: 0.5876543, radius: 104 },
     stats: { pct: 3.4567, mean: 8.8, p99: 97.654 },
     gain: 22,
+    quality: 75,
     verdict: { matched: true, ratio: 2.3456, overlap: 0.61234 },
     capturedAt: '2026-01-02T03:04:05.000Z',
     ...overrides,
@@ -43,6 +44,7 @@ test('report JSON exports specimen, lens, aperture and ELA fields', () => {
   })
   assert.deepEqual(json.ela, {
     gain: 22,
+    quality: 75,
     regionDeltaPct: 3.46,
     regionP99: 97.65,
     lensDiameter: 208,
@@ -96,6 +98,13 @@ test('unmatched verdict keeps the clean negative label', () => {
   assert.equal(json.verdict.matched, false)
   assert.equal(json.verdict.label, 'NO COMPRESSION ANOMALY')
   assert.equal(json.verdict.boundaryContrast, 0)
+})
+
+test('ELA recompression quality is exported and defaults to 75', () => {
+  assert.equal(buildReportJson(makeInput({ quality: 95 })).ela.quality, 95)
+  const input = makeInput()
+  delete input.quality
+  assert.equal(buildReportJson(input).ela.quality, 75)
 })
 
 test('missing verdict stays null and every lens type is accepted', () => {

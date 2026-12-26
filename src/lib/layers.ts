@@ -19,6 +19,16 @@ export { MAX_WORKING_EDGE, extractPalette, hexOf }
  */
 export const ELA_REFERENCE_GAIN = 22
 
+/** Recompression quality presets for the ELA lens, as percentages. */
+export const ELA_QUALITY_PRESETS = [75, 85, 92, 95] as const
+export const MIN_ELA_QUALITY = 50
+export const MAX_ELA_QUALITY = 98
+export const DEFAULT_ELA_QUALITY = 75
+
+export function clampElaQuality(value: number): number {
+  return Math.min(MAX_ELA_QUALITY, Math.max(MIN_ELA_QUALITY, Math.round(value)))
+}
+
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
   canvas.width = Math.max(1, Math.round(w))
@@ -98,6 +108,8 @@ export interface ElaLayer {
   raw: Uint8Array
   w: number
   h: number
+  /** JPEG quality percentage the layer was recompressed at. */
+  quality: number
   /** Amplification applied to the raw deltas by the per-image normalisation. */
   normalization: number
   /** 99.5th percentile of the raw deltas, used as the normalisation anchor. */
@@ -105,8 +117,9 @@ export interface ElaLayer {
 }
 
 /**
- * Real Error Level Analysis: re-encode the specimen at JPEG q0.75, decode it,
- * and keep the absolute per-channel difference.
+ * Real Error Level Analysis: re-encode the specimen at the chosen JPEG
+ * quality (q0.75 by default), decode it, and keep the absolute per-channel
+ * difference.
  *
  * The deltas are then normalised per image: the 99.5th percentile of local
  * error is mapped near white, so a smooth facade and a noisy night street both
@@ -114,19 +127,25 @@ export interface ElaLayer {
  * proportionally brighter. Without this, a single fixed multiplier leaves most
  * photographs almost black.
  */
-export async function buildElaLayer(source: HTMLCanvasElement): Promise<ElaLayer> {
+export async function buildElaLayer(
+  source: HTMLCanvasElement,
+  qualityPercent: number = DEFAULT_ELA_QUALITY,
+): Promise<ElaLayer> {
   const w = source.width
   const h = source.height
+  const quality = clampElaQuality(qualityPercent)
+  const fraction = quality / 100
 
   if (opticsWorkerSupported()) {
     try {
       const pixels = ctx2d(source).getImageData(0, 0, w, h).data
-      const result = await elaInWorker(pixels, w, h, 0.75)
+      const result = await elaInWorker(pixels, w, h, fraction)
       return {
         canvas: canvasFromPixels(result.pixels, w, h),
         raw: result.raw,
         w,
         h,
+        quality,
         normalization: result.normalization,
         p995: result.p995,
       }
@@ -135,7 +154,7 @@ export async function buildElaLayer(source: HTMLCanvasElement): Promise<ElaLayer
     }
   }
 
-  return buildElaLayerLocal(source, w, h)
+  return buildElaLayerLocal(source, w, h, quality)
 }
 
 /** Main-thread fallback for engines without a usable worker. */
@@ -143,9 +162,10 @@ async function buildElaLayerLocal(
   source: HTMLCanvasElement,
   w: number,
   h: number,
+  quality: number,
 ): Promise<ElaLayer> {
   const original = ctx2d(source).getImageData(0, 0, w, h).data
-  const url = source.toDataURL('image/jpeg', 0.75)
+  const url = source.toDataURL('image/jpeg', quality / 100)
   const img = await loadImage(url)
 
   const scratch = makeCanvas(w, h)
@@ -156,7 +176,7 @@ async function buildElaLayerLocal(
   // Shared with the worker: identical maths on both paths, so a fallback build
   // is pixel-identical to a worker build.
   const { display, raw, normalization, p995 } = elaFromPixels(original, compressed, w, h)
-  return { canvas: paintEla(display, w, h), raw, w, h, normalization, p995 }
+  return { canvas: paintEla(display, w, h), raw, w, h, quality, normalization, p995 }
 }
 
 export function paintEla(raw: Uint8Array, w: number, h: number): HTMLCanvasElement {

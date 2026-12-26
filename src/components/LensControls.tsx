@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { ChromeAnchor } from '../lib/compound'
+import { ELA_QUALITY_PRESETS, MAX_ELA_QUALITY, MIN_ELA_QUALITY } from '../lib/layers'
 
 interface Props {
   lensId: string
@@ -10,11 +11,13 @@ interface Props {
   action: string
   risk?: boolean
   gain?: number
+  quality?: number
   aperture?: number
   mode?: string
   onAction: () => void
   onClose: () => void
   onGain?: (delta: number) => void
+  onQuality?: (quality: number) => void
   onAperture?: (delta: number) => void
   onMode?: () => void
 }
@@ -48,11 +51,13 @@ export default function LensControls({
   action,
   risk = false,
   gain,
+  quality,
   aperture,
   mode,
   onAction,
   onClose,
   onGain,
+  onQuality,
   onAperture,
   onMode,
 }: Props) {
@@ -63,6 +68,7 @@ export default function LensControls({
   const stepperSlot = slot('stepper')
   const apertureSlot = slot('aperture')
   const modeSlot = slot('mode')
+  const qualitySlot = slot('quality')
 
   return (
     <>
@@ -165,6 +171,53 @@ export default function LensControls({
           >
             +
           </button>
+        </div>
+      ) : null}
+
+      {qualitySlot && quality !== undefined && onQuality ? (
+        <div
+          className="lens-quality"
+          style={at(cx, cy, qualitySlot)}
+          data-lens={lensId}
+          role="group"
+          aria-label="ELA recompression quality"
+        >
+          <div className="lens-quality-presets">
+            {ELA_QUALITY_PRESETS.map((preset) => (
+              <button
+                key={preset}
+                type="button"
+                className={`lens-quality-preset mono${quality === preset ? ' is-on' : ''}`}
+                aria-label={`Set recompression quality to ${preset}`}
+                aria-pressed={quality === preset}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onQuality(preset)
+                }}
+              >
+                Q{preset}
+              </button>
+            ))}
+          </div>
+          <label className="lens-quality-slider">
+            <span className="sr-only">Recompression quality</span>
+            <input
+              type="range"
+              min={MIN_ELA_QUALITY}
+              max={MAX_ELA_QUALITY}
+              step={1}
+              value={quality}
+              aria-label={`Recompression quality ${quality}`}
+              aria-valuetext={`Quality ${quality}`}
+              onChange={(event) => {
+                event.stopPropagation()
+                onQuality(Number(event.target.value))
+              }}
+            />
+            <span className="lens-quality-val mono" aria-hidden="true">
+              Q{quality}
+            </span>
+          </label>
         </div>
       ) : null}
 

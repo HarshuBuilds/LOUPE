@@ -1280,8 +1280,72 @@ html[data-theme='daylight'] .compound-badge {
 
 .lens-controls-layer .lens-pill,
 .lens-controls-layer .lens-stepper,
-.lens-controls-layer .lens-mode-single {
+.lens-controls-layer .lens-mode-single,
+.lens-controls-layer .lens-quality {
   pointer-events: auto;
+}
+
+.lens-quality {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px 5px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  z-index: 6;
+  touch-action: manipulation;
+}
+
+.lens-quality-presets {
+  display: flex;
+  gap: 2px;
+}
+
+.lens-quality-preset {
+  padding: 2px 4px;
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hi);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.lens-quality-preset:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.lens-quality-preset.is-on {
+  color: #111214;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.lens-quality-slider {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.lens-quality-slider input[type='range'] {
+  width: 62px;
+  height: 12px;
+  accent-color: var(--amber);
+  cursor: pointer;
+}
+
+.lens-quality-val {
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  min-width: 20px;
+  text-align: right;
 }
 
 .lens-controls-layer .lens-pill--readout {

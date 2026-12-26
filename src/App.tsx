@@ -27,10 +27,10 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 type LensDefaults = Omit<LensState, 'id' | 'type'>
 
 const LENS_DEFAULTS: Record<LensType, LensDefaults> = {
-  ela: { x: 0.4, y: 0.46, radius: 112, gain: 22, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
-  chroma: { x: 0.64, y: 0.4, radius: 100, gain: 22, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
-  dither: { x: 0.5, y: 0.64, radius: 104, gain: 22, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
-  sobel: { x: 0.56, y: 0.36, radius: 118, gain: 22, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
+  ela: { x: 0.4, y: 0.46, radius: 112, gain: 22, elaQuality: 75, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
+  chroma: { x: 0.64, y: 0.4, radius: 100, gain: 22, elaQuality: 75, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
+  dither: { x: 0.5, y: 0.64, radius: 104, gain: 22, elaQuality: 75, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
+  sobel: { x: 0.56, y: 0.36, radius: 118, gain: 22, elaQuality: 75, threshold: 128, dotScale: 2, mode: 'bayer', z: 1, rotation: 0 },
 }
 
 /** The most obvious doctored region on this specimen, in normalised photo space. */
@@ -262,6 +262,7 @@ export default function App() {
         const next: LensState = { ...lens, ...patch }
         if (patch.radius !== undefined) next.radius = clamp(patch.radius, 70, 170)
         if (patch.gain !== undefined) next.gain = clamp(Math.round(patch.gain), 10, 40)
+        if (patch.elaQuality !== undefined) next.elaQuality = clamp(Math.round(patch.elaQuality), 50, 98)
         if (patch.threshold !== undefined) next.threshold = clamp(Math.round(patch.threshold), 0, 255)
         if (patch.dotScale !== undefined) next.dotScale = clamp(Math.round(patch.dotScale), 1, 6)
         if (patch.rotation !== undefined) next.rotation = ((patch.rotation % 360) + 360) % 360

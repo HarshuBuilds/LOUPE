@@ -272,6 +272,7 @@ export interface ReportArgs {
   region: HTMLCanvasElement
   stats: { pct: number; mean: number; p99: number }
   gain: number
+  quality: number
   lensRadius: number
   lens: { type: LensType; x: number; y: number }
   verdict: SpliceVerdict | null
@@ -283,6 +284,7 @@ export function buildReportCard({
   region,
   stats,
   gain,
+  quality,
   lensRadius,
   lens,
   verdict,
@@ -292,7 +294,7 @@ export function buildReportCard({
   const H = 900
   const { canvas, ctx } = makeCardCanvas(W, H)
   paperBase(ctx, W, H)
-  cardHeader(ctx, W, 'FORENSIC SNAPSHOT / ELA', index, `GAIN ${gain}×`)
+  cardHeader(ctx, W, 'FORENSIC SNAPSHOT / ELA', index, `GAIN ${gain}× · Q${quality}`)
 
   ctx.save()
   ctx.strokeStyle = 'rgba(20,22,26,0.35)'
@@ -319,14 +321,14 @@ export function buildReportCard({
   ctx.fillStyle = PAPER_MUTED
   ctx.fillText(`SAMPLE 1:1 FROM LENS Ø${Math.round(lensRadius * 2)}PX`, 28, 412)
   ctx.textAlign = 'right'
-  ctx.fillText('ERROR LEVEL ANALYSIS · q0.75', W - 28, 412)
+  ctx.fillText(`ERROR LEVEL ANALYSIS · q${(quality / 100).toFixed(2)} · Q${quality}`, W - 28, 412)
   ctx.textAlign = 'left'
 
   const cells: Array<[string, string]> = [
     ['REGION Δ', `${stats.pct.toFixed(1)}%`],
     ['P99 Δ', `${((stats.p99 / 255) * 100).toFixed(1)}%`],
     ['IMAGE GAIN', `${gain}×`],
-    ['ANOMALY', verdict ? `${verdict.ratio.toFixed(2)}×` : '—'],
+    ['JPEG Q', `${quality}`],
   ]
   const cellW = (W - 56) / cells.length
   cells.forEach(([label, value], i) => {
@@ -387,13 +389,14 @@ export function buildReportCard({
     id: uid(),
     kind: 'report',
     title: matched ? 'SPLICE FOUND' : 'ELA SNAPSHOT',
-    subtitle: `${specimen.filename} · Δ ${stats.pct.toFixed(1)}% · ${gain}×`,
+    subtitle: `${specimen.filename} · Δ ${stats.pct.toFixed(1)}% · ${gain}× · Q${quality}`,
     createdAt: Date.now(),
     png: canvas.toDataURL('image/png'),
     canvas,
     css: [
       ':root {',
       `  --report-gain: ${gain};`,
+      `  --report-quality: ${quality};`,
       `  --report-region-delta: ${stats.pct.toFixed(2)}%;`,
       `  --report-p99-delta: ${((stats.p99 / 255) * 100).toFixed(2)}%;`,
       `  --report-anomaly: ${verdict ? verdict.ratio.toFixed(2) : '1.00'};`,
@@ -406,6 +409,7 @@ export function buildReportCard({
       lens: { type: lens.type, x: lens.x, y: lens.y, radius: lensRadius },
       stats,
       gain,
+      quality,
       verdict,
     }) as unknown as Record<string, unknown>,
   }

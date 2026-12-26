@@ -167,7 +167,7 @@ export function compoundChips(
   return chips
 }
 
-export type ChromeItem = 'readout' | 'action' | 'close' | 'stepper' | 'mode' | 'aperture'
+export type ChromeItem = 'readout' | 'action' | 'close' | 'stepper' | 'mode' | 'aperture' | 'quality'
 
 export interface ChromeAnchor {
   item: ChromeItem
@@ -183,6 +183,7 @@ const PREFERRED_ANGLE: Record<ChromeItem, number> = {
   stepper: 0,
   mode: 90,
   aperture: 270,
+  quality: 135,
 }
 
 /** Orbit radii beyond the rim, tried in order. */
