@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import type { PinCard } from '../lib/types'
-import { copyText, downloadPinPng } from '../lib/cards'
+import { copyText, downloadBlob, downloadPinPng } from '../lib/cards'
+import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
 
 interface Props {
   pins: PinCard[]
@@ -38,6 +39,18 @@ export default function Pinboard({
   }, [pins.length])
 
   const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
+
+  const exportJsonBundle = () => {
+    const bundle = buildPinboardBundle(pins)
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' })
+    downloadBlob(blob, `loupe-pinboard-${bundle.exportedAt.slice(0, 10)}.json`)
+    onCopy(`PINBOARD JSON BUNDLE EXPORTED · ${pins.length} ${pins.length === 1 ? 'CARD' : 'CARDS'}`)
+  }
+
+  const copyConsolidatedCss = () => {
+    const css = buildConsolidatedCss(pins)
+    void copyText(css).then((ok) => onCopy(ok ? 'CONSOLIDATED CSS COPIED' : 'CLIPBOARD BLOCKED'))
+  }
 
   return (
     <aside className="pinboard" aria-label="Pinned swatch and report cards">
@@ -153,6 +166,28 @@ export default function Pinboard({
       </div>
 
       <footer className="pinboard-foot">
+        {pins.length > 0 ? (
+          <div className="pin-bulk">
+            <button
+              type="button"
+              className="pin-bulk-btn mono"
+              onClick={exportJsonBundle}
+              aria-label={`Export all pinned cards as one JSON bundle (${pins.length})`}
+              title="Download all pinned cards as one structured JSON bundle"
+            >
+              EXPORT JSON
+            </button>
+            <button
+              type="button"
+              className="pin-bulk-btn mono"
+              onClick={copyConsolidatedCss}
+              aria-label={`Copy consolidated CSS custom properties for ${cardCount}`}
+              title="Copy one :root CSS custom-property block for every pinned card"
+            >
+              COPY ALL CSS
+            </button>
+          </div>
+        ) : null}
         {pins.length > 0 ? (
           <button
             type="button"
