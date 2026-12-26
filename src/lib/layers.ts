@@ -1,4 +1,4 @@
-import type { DitherOptions, Layout, LensState, Specimen } from './types'
+import type { DitherMode, DitherOptions, DitherTone, Layout, LensState, Specimen } from './types'
 import { elaInWorker, opticsWorkerSupported } from './opticsWorker'
 import {
   MAX_WORKING_EDGE,
@@ -10,8 +10,28 @@ import {
 } from './opticsCore'
 
 export type { DitherOptions }
-
 export { MAX_WORKING_EDGE, extractPalette, hexOf }
+
+/** Dither algorithms the C lens can render. */
+export const DITHER_ALGORITHMS: ReadonlyArray<{ id: DitherMode; label: string }> = [
+  { id: 'bayer', label: 'BAYER' },
+  { id: 'atkinson', label: 'ATKINSON' },
+]
+
+/** Tone/level presets mapped to the dither luminance threshold. */
+export const DITHER_TONE_PRESETS: ReadonlyArray<{
+  id: DitherTone
+  label: string
+  threshold: number
+}> = [
+  { id: 'shadow', label: 'SHADOW', threshold: 96 },
+  { id: 'mid', label: 'MID', threshold: 128 },
+  { id: 'highlight', label: 'HIGHLIGHT', threshold: 160 },
+]
+
+export function ditherToneOf(threshold: number): DitherTone | null {
+  return DITHER_TONE_PRESETS.find((preset) => preset.threshold === threshold)?.id ?? null
+}
 /**
  * The ELA layer is normalised per image so that this gain renders it at
  * reference brightness. Gain above/below becomes a cheap canvas brightness

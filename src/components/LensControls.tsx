@@ -1,6 +1,14 @@
 import type { CSSProperties } from 'react'
 import type { ChromeAnchor } from '../lib/compound'
-import { ELA_QUALITY_PRESETS, MAX_ELA_QUALITY, MIN_ELA_QUALITY } from '../lib/layers'
+import {
+  DITHER_ALGORITHMS,
+  DITHER_TONE_PRESETS,
+  ELA_QUALITY_PRESETS,
+  MAX_ELA_QUALITY,
+  MIN_ELA_QUALITY,
+  ditherToneOf,
+} from '../lib/layers'
+import type { DitherMode } from '../lib/types'
 
 interface Props {
   lensId: string
@@ -13,13 +21,15 @@ interface Props {
   gain?: number
   quality?: number
   aperture?: number
-  mode?: string
+  ditherMode?: DitherMode
+  threshold?: number
   onAction: () => void
   onClose: () => void
   onGain?: (delta: number) => void
   onQuality?: (quality: number) => void
   onAperture?: (delta: number) => void
-  onMode?: () => void
+  onDitherMode?: (mode: DitherMode) => void
+  onDitherTone?: (threshold: number) => void
 }
 
 const MIN_GAIN = 10
@@ -53,13 +63,15 @@ export default function LensControls({
   gain,
   quality,
   aperture,
-  mode,
+  ditherMode,
+  threshold,
   onAction,
   onClose,
   onGain,
   onQuality,
   onAperture,
-  onMode,
+  onDitherMode,
+  onDitherTone,
 }: Props) {
   const slot = (item: ChromeAnchor['item']) => anchors.find((anchor) => anchor.item === item)
   const readoutSlot = slot('readout')
@@ -238,20 +250,55 @@ export default function LensControls({
         </button>
       ) : null}
 
-      {modeSlot && mode && onMode ? (
-        <button
-          type="button"
-          className="lens-mode-single mono"
-          style={{ ...at(cx, cy, modeSlot), bottom: 'auto', transform: 'translate(-50%, -50%)' }}
+      {modeSlot && ditherMode && threshold !== undefined && onDitherMode && onDitherTone ? (
+        <div
+          className="lens-dither"
+          style={at(cx, cy, modeSlot)}
           data-lens={lensId}
-          aria-label="Toggle dither mode"
-          onClick={(event) => {
-            event.stopPropagation()
-            onMode()
-          }}
+          role="group"
+          aria-label="Dither controls"
         >
-          {mode}
-        </button>
+          <div className="lens-dither-row" role="group" aria-label="Dither algorithm">
+            {DITHER_ALGORITHMS.map((algorithm) => (
+              <button
+                key={algorithm.id}
+                type="button"
+                className={`lens-dither-btn mono${ditherMode === algorithm.id ? ' is-on' : ''}`}
+                aria-label={`Use ${algorithm.label.toLowerCase()} dither algorithm`}
+                aria-pressed={ditherMode === algorithm.id}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  onDitherMode(algorithm.id)
+                }}
+              >
+                {algorithm.label}
+              </button>
+            ))}
+          </div>
+          <div className="lens-dither-row" role="group" aria-label="Dither tone preset">
+            {DITHER_TONE_PRESETS.map((preset) => {
+              const active = ditherToneOf(threshold) === preset.id
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`lens-dither-btn mono${active ? ' is-on' : ''}`}
+                  aria-label={`Set dither tone to ${preset.label.toLowerCase()} (level ${preset.threshold})`}
+                  aria-pressed={active}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onDitherTone(preset.threshold)
+                  }}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          </div>
+          <div className="lens-dither-state mono" aria-live="polite">
+            {ditherMode.toUpperCase()} · THR {threshold}
+          </div>
+        </div>
       ) : null}
     </>
   )

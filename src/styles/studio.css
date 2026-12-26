@@ -1281,8 +1281,58 @@ html[data-theme='daylight'] .compound-badge {
 .lens-controls-layer .lens-pill,
 .lens-controls-layer .lens-stepper,
 .lens-controls-layer .lens-mode-single,
-.lens-controls-layer .lens-quality {
+.lens-controls-layer .lens-quality,
+.lens-controls-layer .lens-dither {
   pointer-events: auto;
+}
+
+.lens-dither {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 3px 5px;
+  background: linear-gradient(180deg, var(--panel-hi), var(--panel));
+  border: 1px solid var(--border);
+  border-radius: 5px;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+  z-index: 6;
+  touch-action: manipulation;
+}
+
+.lens-dither-row {
+  display: flex;
+  gap: 2px;
+}
+
+.lens-dither-btn {
+  padding: 2px 4px;
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-hi);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.lens-dither-btn:hover {
+  border-color: var(--amber);
+  color: var(--amber);
+}
+
+.lens-dither-btn.is-on {
+  color: #111214;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+.lens-dither-state {
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  text-align: center;
 }
 
 .lens-quality {
@@ -2031,6 +2081,11 @@ html[data-theme='daylight'] .dock-hint {
   .lens-stepper,
   .lens-zoom {
     display: none;
+  }
+
+  .lens-quality,
+  .lens-dither {
+    transform: translate(-50%, -50%) scale(0.86);
   }
 
   .lens-pill {

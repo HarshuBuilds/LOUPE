@@ -944,7 +944,7 @@ export default function LightTable({
       const ratio = palette.length > 1 ? contrastRatio(palette[0], palette[1]) : 0
       return ratio ? `${ratio.toFixed(2)}:1` : '—'
     }
-    if (lens.type === 'dither') return `THR ${lens.threshold}`
+    if (lens.type === 'dither') return `THR ${lens.threshold} · ${lens.mode.toUpperCase()}`
     return specimen.gps ? 'GPS EXPOSED' : 'GPS CLEAR'
   }
 
@@ -1019,7 +1019,8 @@ export default function LightTable({
                     gain={lens.type === 'ela' ? lens.gain : undefined}
                     quality={lens.type === 'ela' ? lens.elaQuality : undefined}
                     aperture={lens.radius}
-                    mode={lens.type === 'dither' ? (lens.mode === 'bayer' ? 'BAYER' : 'ATKINSON') : undefined}
+                    ditherMode={lens.type === 'dither' ? lens.mode : undefined}
+                    threshold={lens.type === 'dither' ? lens.threshold : undefined}
                     onAction={() => handleAction(lens, 'primary')}
                     onClose={() => onLensClose(lens.id)}
                     onAperture={(delta) => onLensParam(lens.id, { radius: lens.radius + delta })}
@@ -1033,9 +1034,14 @@ export default function LightTable({
                         ? (value) => onLensParam(lens.id, { elaQuality: value })
                         : undefined
                     }
-                    onMode={
+                    onDitherMode={
                       lens.type === 'dither'
-                        ? () => onLensParam(lens.id, { mode: lens.mode === 'bayer' ? 'atkinson' : 'bayer' })
+                        ? (mode) => onLensParam(lens.id, { mode })
+                        : undefined
+                    }
+                    onDitherTone={
+                      lens.type === 'dither'
+                        ? (value) => onLensParam(lens.id, { threshold: value })
                         : undefined
                     }
                   />
