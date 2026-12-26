@@ -111,6 +111,7 @@ export default function App() {
   const [activeId, setActiveId] = useState('')
   const [lenses, setLenses] = useState<LensState[]>([])
   const [pins, setPins] = useState<PinCard[]>(() => loadPins())
+  const [activeLensId, setActiveLensId] = useState<string | null>(null)
   const [theme, setTheme] = useState<ThemeName>('darkroom')
   const [audioOn, setAudioOn] = useState(true)
   const [notice, setNotice] = useState<string | null>(null)
@@ -206,7 +207,14 @@ export default function App() {
   }, [pins])
 
   /* -------------------------------------------------------------- lenses --- */
+  const selectedLensId = useMemo(() => {
+    if (lenses.some((lens) => lens.id === activeLensId)) return activeLensId
+    const top = [...lenses].sort((a, b) => b.z - a.z || a.id.localeCompare(b.id))[0]
+    return top?.id ?? null
+  }, [lenses, activeLensId])
+
   const promoteLens = useCallback((id: string) => {
+    setActiveLensId(id)
     setLenses((prev) => {
       const target = prev.find((lens) => lens.id === id)
       if (!target) return prev
@@ -219,12 +227,14 @@ export default function App() {
 
   const removeLens = useCallback((id: string) => {
     sound.click()
+    setActiveLensId((prev) => (prev === id ? null : prev))
     setLenses((prev) => prev.filter((lens) => lens.id !== id))
   }, [])
 
   const clearLenses = useCallback(() => {
     if (!lenses.length) return
     setLenses([])
+    setActiveLensId(null)
     sound.click()
     showNotice('ALL LENSES CLEARED')
   }, [lenses.length, showNotice])
@@ -276,6 +286,7 @@ export default function App() {
       const target = specimens.find((specimen) => specimen.id === id)
       if (!target) return
       setActiveId(id)
+      setActiveLensId(null)
       // The forensic slide opens composed; every other slide starts as a
       // clean table so the operator mounts the optics they want.
       setLenses(startingLenses(target))
@@ -357,6 +368,7 @@ export default function App() {
       const specimen = await specimenFromFile(file)
       setUploads((prev) => [specimen, ...prev].slice(0, MAX_UPLOAD_SLIDES))
       setActiveId(specimen.id)
+      setActiveLensId(null)
       // Persist the file blob and metadata. If IndexedDB is missing or the
       // quota is full the slide still mounts for this session.
       void (async () => {
@@ -402,6 +414,7 @@ export default function App() {
       const remaining = [...remainingUploads, ...bundled]
       const neighbor = remaining[Math.min(index, remaining.length - 1)] ?? null
       setActiveId(neighbor?.id ?? '')
+      setActiveLensId(null)
       setLenses(neighbor ? startingLenses(neighbor) : [])
       setColdOpen(false)
     }
@@ -476,6 +489,7 @@ export default function App() {
           <LightTable
             specimen={active}
             lenses={lenses}
+            selectedLensId={selectedLensId}
             theme={theme}
             coldOpen={coldOpen && Boolean(active.forensic)}
             onLensMove={moveLens}

@@ -153,16 +153,16 @@ export default function OpticalLens({
 
     switch (event.key) {
       case 'ArrowLeft':
-        onMove(lens.x - step, lens.y)
+        onMove(clampAxis(lens.x - step, r, viewport.width), lens.y)
         break
       case 'ArrowRight':
-        onMove(lens.x + step, lens.y)
+        onMove(clampAxis(lens.x + step, r, viewport.width), lens.y)
         break
       case 'ArrowUp':
-        onMove(lens.x, lens.y - step)
+        onMove(lens.x, clampAxis(lens.y - step, r, viewport.height))
         break
       case 'ArrowDown':
-        onMove(lens.x, lens.y + step)
+        onMove(lens.x, clampAxis(lens.y + step, r, viewport.height))
         break
       case '+':
       case '=':
@@ -211,7 +211,7 @@ export default function OpticalLens({
       tabIndex={0}
       role="group"
       aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight + - [ ] X"
-      aria-label={`${lens.type} lens. Arrow keys move, plus and minus change the aperture, brackets rotate, X closes.`}
+      aria-label={`${lens.type} lens. Arrow keys nudge it inside the plate, plus and minus change the aperture, brackets rotate, X closes.`}
     >
       {/* Only the circular glass (and the ring strokes) take pointers, so the
           wrapper corners never block another lens. */}

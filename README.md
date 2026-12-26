@@ -91,8 +91,8 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | `R` | Clear all mounted lenses |
 | `[` / `]` | Previous / next slide |
 | `[` / `]` (lens focused) | Rotate the bezel |
-| `↑` `↓` `←` `→` | Move the focused lens |
-| `Shift` + arrows | Move in coarse steps |
+| `↑` `↓` `←` `→` | Nudge the active lens, clamped to the plate |
+| `Shift` + arrows | Nudge the active lens in coarse steps |
 | `+` / `−` | Open or close the aperture |
 | Mouse wheel | Aperture |
 | `Shift` + wheel | Gain (forensics) · threshold (dither) |
@@ -103,7 +103,9 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 
 The shortcut sheet is a modal dialog: focus stays inside it, and closing it
 returns focus to the control you used before. Slide shortcuts are ignored while
-typing in an input or while the shortcut sheet is open. When a lens is focused,
+typing in an input or while the shortcut sheet or another modal dialog is open.
+Arrow-key nudges are clamped so the lens glass stays inside the photographed
+plate. When a lens is focused,
 `[` and `]` rotate that lens's bezel instead of changing slides. `R` or the
 subtle `CLEAR` dock action removes every mounted lens from the current slide.
 

@@ -3,6 +3,7 @@ import {
   ELA_REFERENCE_GAIN,
   buildElaLayer,
   buildSobelLayer,
+  clampLensToSource,
   contrastRatio,
   ctx2d,
   ditherRegion,
@@ -59,6 +60,7 @@ const ACTION_LABEL: Record<LensState['type'], string> = {
 interface Props {
   specimen: Specimen
   lenses: LensState[]
+  selectedLensId: string | null
   theme: ThemeName
   coldOpen: boolean
   onLensMove: (id: string, nx: number, ny: number) => void
@@ -113,6 +115,7 @@ function sameProbes(a: Record<string, LensProbe>, b: Record<string, LensProbe>):
 export default function LightTable({
   specimen,
   lenses,
+  selectedLensId,
   theme,
   coldOpen,
   onLensMove,
@@ -220,6 +223,35 @@ export default function LightTable({
       cancelled = true
     }
   }, [specimen, needsEla, needsSobel, elaQuality, onNotice])
+
+  /* ------------------------------------------------------------ nudge --- */
+  // Arrow keys nudge the selected lens for the whole table, clamped to the
+  // sourceRectOf bounds. Typing fields and any open modal dialog own the keys.
+  useEffect(() => {
+    if (!layout || !selectedLensId) return
+    const modalOpen = () => Boolean(document.querySelector('[role="dialog"][aria-modal="true"]'))
+    const onKey = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || modalOpen()) return
+      if (event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
+      const dx = event.key === 'ArrowLeft' ? -1 : event.key === 'ArrowRight' ? 1 : 0
+      const dy = event.key === 'ArrowUp' ? -1 : event.key === 'ArrowDown' ? 1 : 0
+      if (!dx && !dy) return
+      const lens = lenses.find((candidate) => candidate.id === selectedLensId)
+      if (!lens) return
+      event.preventDefault()
+      const step = event.shiftKey ? 0.04 : 0.01
+      const next = clampLensToSource(
+        { ...lens, x: lens.x + dx * step, y: lens.y + dy * step },
+        specimen,
+        layout,
+      )
+      onLensMove(lens.id, next.x, next.y)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [layout, selectedLensId, lenses, specimen, onLensMove])
 
   /* ---------------------------------------------------------- geometry --- */
   const frameOf = useCallback(
