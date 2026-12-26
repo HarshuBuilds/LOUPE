@@ -111,6 +111,7 @@ export default function App() {
   const [activeId, setActiveId] = useState('')
   const [lenses, setLenses] = useState<LensState[]>([])
   const [pins, setPins] = useState<PinCard[]>(() => loadPins())
+  const [clearedPins, setClearedPins] = useState<PinCard[] | null>(null)
   const [activeLensId, setActiveLensId] = useState<string | null>(null)
   const [theme, setTheme] = useState<ThemeName>('darkroom')
   const [audioOn, setAudioOn] = useState(true)
@@ -423,6 +424,7 @@ export default function App() {
 
   /* ----------------------------------------------------------------- pins --- */
   const addPin = useCallback((pin: PinCard) => {
+    setClearedPins(null)
     setPins((prev) => [pin, ...prev].slice(0, 20))
   }, [])
 
@@ -432,10 +434,20 @@ export default function App() {
   }
 
   const clearPins = useCallback(() => {
+    if (!pins.length) return
+    setClearedPins(pins)
     setPins([])
-    showNotice('PINBOARD CLEARED')
+    showNotice('PINBOARD CLEARED · UNDO AVAILABLE')
     sound.click()
-  }, [showNotice])
+  }, [pins, showNotice])
+
+  const undoClearPins = useCallback(() => {
+    if (!clearedPins?.length) return
+    setPins(clearedPins)
+    setClearedPins(null)
+    showNotice('PINBOARD RESTORED')
+    sound.click()
+  }, [clearedPins, showNotice])
 
   return (
     <div
@@ -519,8 +531,11 @@ export default function App() {
       <ErrorBoundary label="PINBOARD" className="pinboard">
         <Pinboard
           pins={pins}
+          undoCount={clearedPins?.length ?? 0}
           onRemove={removePin}
           onClear={clearPins}
+          onUndo={undoClearPins}
+          onDismissUndo={() => setClearedPins(null)}
           onCopy={showNotice}
           onExportAll={() => {
             exportAllZip(pins, specimens)

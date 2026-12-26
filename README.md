@@ -60,6 +60,9 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 - `CLEAR ALL` appears only when cards exist. The first press arms it, and the
   second clears every card from state and storage. Pressing it once and waiting
   three seconds disarms it.
+- After a clear, an undo banner shows how many cards were removed. Press `UNDO`
+  to restore the previous cards in state and `localStorage`, or dismiss the
+  banner to drop them.
 - Cards restored from storage still download as PNG and copy CSS/JSON.
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region

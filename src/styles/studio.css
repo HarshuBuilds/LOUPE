@@ -1720,6 +1720,57 @@ html[data-theme='daylight'] .dock-hint {
   color: var(--amber);
 }
 
+.pinboard-undo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  background: rgba(255, 79, 0, 0.12);
+  border: 1px solid rgba(255, 79, 0, 0.55);
+  border-radius: 4px;
+}
+
+.pinboard-undo-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 8px;
+  letter-spacing: 0.08em;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.pin-undo-btn {
+  padding: 4px 9px;
+  font-size: 8px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  color: #12090a;
+  background: linear-gradient(180deg, #ff7a3a, var(--accent));
+  border: 1px solid #b83700;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.pin-undo-btn:hover {
+  filter: brightness(1.06);
+}
+
+.pin-undo-dismiss {
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 1;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.pin-undo-dismiss:hover {
+  color: var(--accent);
+}
+
 .pinboard-list {
   flex: 1;
   min-height: 0;

@@ -4,13 +4,25 @@ import { copyText, downloadPinPng } from '../lib/cards'
 
 interface Props {
   pins: PinCard[]
+  undoCount?: number
   onRemove: (id: string) => void
   onClear: () => void
+  onUndo?: () => void
+  onDismissUndo?: () => void
   onExportAll: () => void
   onCopy: (message: string) => void
 }
 
-export default function Pinboard({ pins, onRemove, onClear, onExportAll, onCopy }: Props) {
+export default function Pinboard({
+  pins,
+  undoCount = 0,
+  onRemove,
+  onClear,
+  onUndo,
+  onDismissUndo,
+  onExportAll,
+  onCopy,
+}: Props) {
   const [confirming, setConfirming] = useState(false)
 
   // The clear control guards against a mis-click: a first press arms it and the
@@ -39,6 +51,33 @@ export default function Pinboard({ pins, onRemove, onClear, onExportAll, onCopy 
           {String(pins.length).padStart(2, '0')}
         </span>
       </header>
+
+      {undoCount > 0 && onUndo ? (
+        <div className="pinboard-undo" role="status" aria-live="polite">
+          <span className="pinboard-undo-text mono">
+            {undoCount} {undoCount === 1 ? 'CARD' : 'CARDS'} CLEARED
+          </span>
+          <button
+            type="button"
+            className="pin-undo-btn mono"
+            onClick={onUndo}
+            aria-label={`Undo clear and restore ${undoCount} pinned ${undoCount === 1 ? 'card' : 'cards'}`}
+          >
+            UNDO
+          </button>
+          {onDismissUndo ? (
+            <button
+              type="button"
+              className="pin-undo-dismiss"
+              onClick={onDismissUndo}
+              aria-label="Dismiss pinboard undo banner"
+              title="Dismiss"
+            >
+              ×
+            </button>
+          ) : null}
+        </div>
+      ) : null}
 
       <div className="pinboard-list">
         {pins.length === 0 ? (
