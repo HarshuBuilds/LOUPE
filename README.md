@@ -13,7 +13,12 @@ is a React + TypeScript + Vite single-page site.
   through any filter in front of it.
 - Pin swatch cards and forensic report cards to the pinboard. Cards persist in
   browser storage across reloads, can be unpinned one at a time, or cleared
-  together. Copy a card's CSS, or export all cards as a ZIP.
+  together with a one-click undo. Copy a card's CSS, export all cards as a ZIP,
+  download all cards as one structured JSON bundle, or copy one consolidated
+  `:root` CSS custom-property block for every pinned card.
+- The active specimen and theme are kept in the URL hash, so reloading the page
+  or opening a shared link restores the same view. Unknown specimen IDs and
+  themes fall back safely to the default slide and theme.
 - The interfaces keep keyboard control, touch-friendly lens controls, modal
   focus trapping, live status announcements and reduced-motion behaviour.
 - The light table and pinboard sit inside reusable error boundaries. If one
@@ -27,21 +32,21 @@ is a React + TypeScript + Vite single-page site.
 
 | Key | Lens | What it does |
 | --- | --- | --- |
-| A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
+| A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a 50–98 slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. Choosing another quality recomputes the ELA layer cleanly. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
 | B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. |
-| C | DITHER | Dither stamp. Renders the region with a chosen algorithm (Bayer or Atkinson) and tone/level preset (shadow, mid, highlight), with an adjustable threshold and dot scale, and exports it. Algorithm and tone controls sit in the lens chrome with pressed-state labels. |
+| C | DITHER | Dither stamp. Renders the region with a chosen algorithm (Bayer or Atkinson) and tone/level preset (shadow, mid, highlight), with an adjustable threshold and dot scale, and exports it. Algorithm and tone preset controls sit in the lens chrome as labelled buttons with `aria-pressed` state and a live `ALGORITHM · THR` readout; the wheel still scrubs the threshold and Alt + wheel changes dot scale. |
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, a metadata summary inspector, and a metadata scrub export at native resolution. |
 
 Each lens supports wheel aperture changes, Shift + wheel parameters, Alt + wheel
 dither dot scale, and the action button to eject a card or export a file.
 Derived ELA layers are cached by specimen and quality, so switching back to a
-quality reuses the layer. Specimen loading and worker decode/ELA requests carry
-a request token, so late results from a superseded slide or quality change are
-discarded instead of shown. Every
-lens also carries an accessible aperture stepper (`−` / `+` buttons next to the
-`Ø` readout) so you can resize it without a scroll wheel; the forensics lens
-has a separate gain stepper. On touch screens and coarse pointers, pill,
-stepper and close targets grow to 40–44 px, and lens dragging sets
+quality reuses the layer instead of recomputing it. Specimen loading and worker
+decode/ELA requests carry a request token, so late results from a superseded
+slide or quality change are discarded instead of shown. Every lens also carries
+an accessible aperture stepper (`−` / `+` buttons next to the `Ø` readout) so
+you can resize it without a scroll wheel; the forensics lens has a separate
+gain stepper and the ELA quality control. On touch screens and coarse pointers,
+pill, stepper and close targets grow to 40–44 px, and lens dragging sets
 `touch-action: none` so the page does not scroll while you move the glass.
 
 ## Metadata inspector
@@ -66,7 +71,12 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   three seconds disarms it.
 - After a clear, an undo banner shows how many cards were removed. Press `UNDO`
   to restore the previous cards in state and `localStorage`, or dismiss the
-  banner to drop them.
+  banner to drop them. Pinning a new card also drops the saved undo set.
+- When cards exist, `EXPORT JSON` downloads every pinned card as one
+  `loupe.pinboard.v1` bundle (`id`, `kind`, `title`, `subtitle`, `createdAt`,
+  `css` and `json` per card). `COPY ALL CSS` copies one consolidated `:root`
+  custom-property block that merges each card's declarations in pin order with
+  a comment per card; duplicate variable names keep source order.
 - Cards restored from storage still download as PNG and copy CSS/JSON.
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region
@@ -111,10 +121,21 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 The shortcut sheet is a modal dialog: focus stays inside it, and closing it
 returns focus to the control you used before. Slide shortcuts are ignored while
 typing in an input or while the shortcut sheet or another modal dialog is open.
-Arrow-key nudges are clamped so the lens glass stays inside the photographed
-plate. When a lens is focused,
-`[` and `]` rotate that lens's bezel instead of changing slides. `R` or the
-subtle `CLEAR` dock action removes every mounted lens from the current slide.
+Arrow-key nudges move the active lens in 0.01 steps (`Shift` uses 0.04) and
+are clamped to the `sourceRectOf` bounds, so the lens glass stays inside the
+photographed plate. Nudging is ignored while typing in an input or while a
+modal dialog such as the shortcut sheet is open. When a lens is focused, `[`
+and `]` rotate that lens's bezel instead of changing slides. `R` or the subtle
+`CLEAR` dock action removes every mounted lens from the current slide.
+
+## URL hash deep-linking
+
+The hash carries the active specimen and theme, for example
+`#specimen=03-forensic-edit.jpg&theme=daylight`. The app updates the hash with
+`replaceState` as slides or themes change, so no extra history entries pile up.
+On load, the hash is parsed defensively: an unknown specimen ID is validated
+against the mounted slides (bundled and restored uploads) and falls back to the
+normal default slide, and an unknown theme is ignored in favour of `darkroom`.
 
 ## Themes and contrast
 
@@ -138,6 +159,11 @@ npm run test:e2e  # run the optional Playwright smoke tests (see below)
 npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
+
+`npm test` runs 101 unit tests with `node --test` across image size parsing,
+compound geometry, optics core maths, upload storage, report JSON, theme token
+contrast, metadata, request guards, pinboard bulk exports, URL hash parsing,
+ELA quality clamping and lens nudge clamping.
 
 GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
 for every push to `main` and every pull request.
