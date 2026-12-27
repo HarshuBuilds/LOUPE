@@ -1,4 +1,4 @@
-import { formatOklch, hexOf } from './opticsCore'
+import { formatOklch, hexOf } from './opticsCore.ts'
 
 /**
  * Pure formatting helpers for copying individual palette swatches. Kept free of
