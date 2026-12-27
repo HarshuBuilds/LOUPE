@@ -1,10 +1,19 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
   PointerEvent as ReactPointerEvent,
 } from 'react'
 import { sound } from '../lib/soundEngine'
+import { copyText } from '../lib/cards'
+import {
+  swatchCopiedFeedback,
+  swatchCopyLabel,
+  swatchHex,
+  swatchOklch,
+  swatchValue,
+} from '../lib/swatchCopy'
+import type { SwatchFormat } from '../lib/swatchCopy'
 import type { LensState, PaletteColor } from '../lib/types'
 
 const TAU = Math.PI * 2
@@ -69,6 +78,15 @@ export default function OpticalLens({
 }: Props) {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const dragRef = useRef<{ px: number; py: number; nx: number; ny: number } | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    },
+    [],
+  )
 
   // Wheel must be non-passive so the page never scrolls while scrubbing a lens.
   useEffect(() => {
@@ -99,6 +117,17 @@ export default function OpticalLens({
     el.addEventListener('wheel', onWheel, { passive: false })
     return () => el.removeEventListener('wheel', onWheel)
   }, [lens.type, lens.radius, lens.gain, lens.threshold, lens.dotScale, lens.rotation, onParam, onActivate])
+
+  const copySwatch = (colour: PaletteColor, format: SwatchFormat) => {
+    const value = swatchValue(colour, format)
+    void copyText(value).then((ok) => {
+      setCopyFeedback(
+        ok ? `${swatchCopiedFeedback(format)} · ${value}` : 'CLIPBOARD BLOCKED',
+      )
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+      copyTimerRef.current = window.setTimeout(() => setCopyFeedback(null), 1600)
+    })
+  }
 
   const startDrag = (event: ReactPointerEvent<Element>) => {
     const target = event.target as HTMLElement
@@ -257,13 +286,41 @@ export default function OpticalLens({
             <span
               key={`${colour.hex}-${i}`}
               className="hex-pip"
-              style={{ ...orbitStyle(42 + i * 24, r * 0.78), background: colour.hex }}
-              title={colour.hex}
-              aria-label={`Palette ${colour.hex}`}
+              style={orbitStyle(42 + i * 24, r * 0.78)}
               data-nodrag
-            />
+            >
+              <button
+                type="button"
+                className="hex-pip-disc"
+                style={{ background: colour.hex }}
+                title={`Copy HEX ${swatchHex(colour)}`}
+                aria-label={swatchCopyLabel(colour, 'hex', i)}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  copySwatch(colour, 'hex')
+                }}
+              />
+              <button
+                type="button"
+                className="hex-pip-oklch mono"
+                title={`Copy OKLCH ${swatchOklch(colour)}`}
+                aria-label={swatchCopyLabel(colour, 'oklch', i)}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  copySwatch(colour, 'oklch')
+                }}
+              >
+                OK
+              </button>
+            </span>
           ))
         : null}
+
+      {lens.type === 'chroma' && copyFeedback ? (
+        <span className="swatch-copy-feedback mono" role="status" aria-live="polite">
+          {copyFeedback}
+        </span>
+      ) : null}
 
       {lens.type === 'chroma'
         ? palette.map((colour, i) => (
