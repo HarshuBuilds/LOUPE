@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useState } from 'react'
 import type { PinCard } from '../lib/types'
 import { copyText, downloadBlob, downloadPinPng } from '../lib/cards'
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
@@ -19,6 +19,72 @@ interface Props {
   onExportAll: () => void
   onCopy: (message: string) => void
 }
+
+interface PinCardItemProps {
+  pin: PinCard
+  onRemove: (id: string) => void
+  onCopy: (message: string) => void
+}
+
+const PinCardItem = memo(function PinCardItem({ pin, onRemove, onCopy }: PinCardItemProps) {
+  return (
+    <article
+      className="pin"
+      aria-label={`${pin.kind === 'swatch' ? 'Swatch' : 'Report'} card: ${pin.title}`}
+    >
+      <div className="pin-tape" aria-hidden="true" />
+      <img className="pin-image" src={pin.png} alt={`${pin.title} card preview`} />
+      <div className="pin-head">
+        <span className={`pin-kind ${pin.kind === 'swatch' ? 'is-swatch' : 'is-report'}`}>
+          {pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'}
+        </span>
+        <span className="pin-title mono">{pin.title}</span>
+        <button
+          type="button"
+          className="pin-remove"
+          onClick={() => onRemove(pin.id)}
+          aria-label={`Unpin ${pin.title}`}
+          title="Unpin"
+        >
+          ×
+        </button>
+      </div>
+      <p className="pin-sub mono">{pin.subtitle}</p>
+      <div className="pin-actions">
+        <button
+          type="button"
+          className="pin-action"
+          aria-label={`Download ${pin.title} as PNG`}
+          onClick={() => downloadPinPng(pin)}
+        >
+          PNG
+        </button>
+        <button
+          type="button"
+          className="pin-action"
+          aria-label={`Copy CSS for ${pin.title}`}
+          onClick={() => {
+            void copyText(pin.css).then((ok) => onCopy(ok ? 'CSS COPIED' : 'CLIPBOARD BLOCKED'))
+          }}
+        >
+          CSS
+        </button>
+        <button
+          type="button"
+          className="pin-action"
+          aria-label={`Copy JSON for ${pin.title}`}
+          onClick={() => {
+            void copyText(JSON.stringify(pin.json, null, 2)).then((ok) =>
+              onCopy(ok ? 'JSON COPIED' : 'CLIPBOARD BLOCKED'),
+            )
+          }}
+        >
+          JSON
+        </button>
+      </div>
+    </article>
+  )
+})
 
 export default function Pinboard({
   pins,
@@ -148,62 +214,7 @@ export default function Pinboard({
           </div>
         ) : (
           visiblePins.map((pin) => (
-            <article
-              key={pin.id}
-              className="pin"
-              aria-label={`${pin.kind === 'swatch' ? 'Swatch' : 'Report'} card: ${pin.title}`}
-            >
-              <div className="pin-tape" aria-hidden="true" />
-              <img className="pin-image" src={pin.png} alt={`${pin.title} card preview`} />
-              <div className="pin-head">
-                <span className={`pin-kind ${pin.kind === 'swatch' ? 'is-swatch' : 'is-report'}`}>
-                  {pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'}
-                </span>
-                <span className="pin-title mono">{pin.title}</span>
-                <button
-                  type="button"
-                  className="pin-remove"
-                  onClick={() => onRemove(pin.id)}
-                  aria-label={`Unpin ${pin.title}`}
-                  title="Unpin"
-                >
-                  ×
-                </button>
-              </div>
-              <p className="pin-sub mono">{pin.subtitle}</p>
-              <div className="pin-actions">
-                <button
-                  type="button"
-                  className="pin-action"
-                  aria-label={`Download ${pin.title} as PNG`}
-                  onClick={() => downloadPinPng(pin)}
-                >
-                  PNG
-                </button>
-                <button
-                  type="button"
-                  className="pin-action"
-                  aria-label={`Copy CSS for ${pin.title}`}
-                  onClick={() => {
-                    void copyText(pin.css).then((ok) => onCopy(ok ? 'CSS COPIED' : 'CLIPBOARD BLOCKED'))
-                  }}
-                >
-                  CSS
-                </button>
-                <button
-                  type="button"
-                  className="pin-action"
-                  aria-label={`Copy JSON for ${pin.title}`}
-                  onClick={() => {
-                    void copyText(JSON.stringify(pin.json, null, 2)).then((ok) =>
-                      onCopy(ok ? 'JSON COPIED' : 'CLIPBOARD BLOCKED'),
-                    )
-                  }}
-                >
-                  JSON
-                </button>
-              </div>
-            </article>
+            <PinCardItem key={pin.id} pin={pin} onRemove={onRemove} onCopy={onCopy} />
           ))
         )}
       </div>

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { memo, useEffect, useRef, useState } from 'react'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_SLIDES } from '../lib/specimens'
 import { validateUploadFile } from '../lib/uploadValidation'
 import type { Specimen } from '../lib/types'
@@ -14,7 +14,7 @@ interface Props {
 
 const isUploaded = (specimen: Specimen) => specimen.id.startsWith('upload-')
 
-function SlideThumb({ specimen }: { specimen: Specimen }) {
+const SlideThumb = memo(function SlideThumb({ specimen }: { specimen: Specimen }) {
   const ref = useRef<HTMLCanvasElement | null>(null)
 
   useEffect(() => {
@@ -35,7 +35,62 @@ function SlideThumb({ specimen }: { specimen: Specimen }) {
   }, [specimen])
 
   return <canvas ref={ref} className="slide-thumb" aria-hidden="true" />
+})
+
+interface SlideItemProps {
+  specimen: Specimen
+  active: boolean
+  removable: boolean
+  onSelect: (id: string) => void
+  onRemove: (id: string) => void
 }
+
+const SlideItem = memo(function SlideItem({
+  specimen,
+  active,
+  removable,
+  onSelect,
+  onRemove,
+}: SlideItemProps) {
+  return (
+    <div className="slide-wrap">
+      <button
+        type="button"
+        className={`slide ${active ? 'is-active' : ''} ${removable ? 'has-remove' : ''}`}
+        onClick={() => onSelect(specimen.id)}
+        aria-current={active ? 'true' : undefined}
+        aria-label={`Select slide ${specimen.filename} — ${specimen.role}`}
+      >
+        <span className="slide-mount">
+          <span className="slide-sprockets" aria-hidden="true" />
+          <SlideThumb specimen={specimen} />
+          <span className="slide-number mono">{specimen.label.replace('SPECIMEN ', '')}</span>
+        </span>
+        <span className="slide-meta">
+          <span className="slide-name mono">{specimen.filename}</span>
+          <span className="slide-role engraved">{specimen.role}</span>
+          <span className="slide-tags mono">
+            <span className="tag">CC0</span>
+            {specimen.gps ? <span className="tag tag-risk">GPS</span> : null}
+            {specimen.forensic ? <span className="tag tag-accent">EDIT</span> : null}
+          </span>
+        </span>
+        <span className="slide-led" aria-hidden="true" />
+      </button>
+      {removable ? (
+        <button
+          type="button"
+          className="slide-remove"
+          onClick={() => onRemove(specimen.id)}
+          aria-label={`Remove uploaded slide ${specimen.filename}`}
+          title="Remove slide"
+        >
+          ×
+        </button>
+      ) : null}
+    </div>
+  )
+})
 
 export default function SlideTray({ specimens, activeId, onSelect, onUpload, onRemove, busy }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null)
@@ -62,47 +117,16 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
       </header>
 
       <div className="tray-list">
-        {specimens.map((specimen) => {
-          const removable = isUploaded(specimen)
-          return (
-            <div className="slide-wrap" key={specimen.id}>
-              <button
-                type="button"
-                className={`slide ${specimen.id === activeId ? 'is-active' : ''} ${removable ? 'has-remove' : ''}`}
-                onClick={() => onSelect(specimen.id)}
-                aria-current={specimen.id === activeId ? 'true' : undefined}
-                aria-label={`Select slide ${specimen.filename} — ${specimen.role}`}
-              >
-                <span className="slide-mount">
-                  <span className="slide-sprockets" aria-hidden="true" />
-                  <SlideThumb specimen={specimen} />
-                  <span className="slide-number mono">{specimen.label.replace('SPECIMEN ', '')}</span>
-                </span>
-                <span className="slide-meta">
-                  <span className="slide-name mono">{specimen.filename}</span>
-                  <span className="slide-role engraved">{specimen.role}</span>
-                  <span className="slide-tags mono">
-                    <span className="tag">CC0</span>
-                    {specimen.gps ? <span className="tag tag-risk">GPS</span> : null}
-                    {specimen.forensic ? <span className="tag tag-accent">EDIT</span> : null}
-                  </span>
-                </span>
-                <span className="slide-led" aria-hidden="true" />
-              </button>
-              {removable ? (
-                <button
-                  type="button"
-                  className="slide-remove"
-                  onClick={() => onRemove(specimen.id)}
-                  aria-label={`Remove uploaded slide ${specimen.filename}`}
-                  title="Remove slide"
-                >
-                  ×
-                </button>
-              ) : null}
-            </div>
-          )
-        })}
+        {specimens.map((specimen) => (
+          <SlideItem
+            key={specimen.id}
+            specimen={specimen}
+            active={specimen.id === activeId}
+            removable={isUploaded(specimen)}
+            onSelect={onSelect}
+            onRemove={onRemove}
+          />
+        ))}
       </div>
 
       <div

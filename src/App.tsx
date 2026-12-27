@@ -274,7 +274,7 @@ export default function App() {
     showNotice('ALL LENSES CLEARED')
   }, [lenses.length, showNotice])
 
-  const toggleLens = (type: LensType) => {
+  const toggleLens = useCallback((type: LensType) => {
     sound.click()
     setLenses((prev) => {
       if (prev.some((lens) => lens.type === type)) return prev.filter((lens) => lens.type !== type)
@@ -292,7 +292,7 @@ export default function App() {
         },
       ]
     })
-  }
+  }, [])
 
   const moveLens = (id: string, nx: number, ny: number) => {
     setLenses((prev) =>
@@ -434,28 +434,31 @@ export default function App() {
     }
   }
 
-  const removeUpload = (id: string) => {
-    if (!id.startsWith('upload-')) return
-    const index = specimens.findIndex((specimen) => specimen.id === id)
-    if (index < 0) return
-    const remainingUploads = uploads.filter((specimen) => specimen.id !== id)
-    setUploads(remainingUploads)
-    void (async () => {
-      const storage = await getUploadStorage()
-      await deleteUploadedSlide(storage, id)
-    })()
-    if (activeId === id) {
-      // Fall through to the slide that takes the removed slot, or the one
-      // before it when the last slide was removed.
-      const remaining = [...remainingUploads, ...bundled]
-      const neighbor = remaining[Math.min(index, remaining.length - 1)] ?? null
-      setActiveId(neighbor?.id ?? '')
-      setActiveLensId(null)
-      setLenses(neighbor ? startingLenses(neighbor) : [])
-      setColdOpen(false)
-    }
-    sound.click()
-  }
+  const removeUpload = useCallback(
+    (id: string) => {
+      if (!id.startsWith('upload-')) return
+      const index = specimens.findIndex((specimen) => specimen.id === id)
+      if (index < 0) return
+      const remainingUploads = uploads.filter((specimen) => specimen.id !== id)
+      setUploads(remainingUploads)
+      void (async () => {
+        const storage = await getUploadStorage()
+        await deleteUploadedSlide(storage, id)
+      })()
+      if (activeId === id) {
+        // Fall through to the slide that takes the removed slot, or the one
+        // before it when the last slide was removed.
+        const remaining = [...remainingUploads, ...bundled]
+        const neighbor = remaining[Math.min(index, remaining.length - 1)] ?? null
+        setActiveId(neighbor?.id ?? '')
+        setActiveLensId(null)
+        setLenses(neighbor ? startingLenses(neighbor) : [])
+        setColdOpen(false)
+      }
+      sound.click()
+    },
+    [specimens, uploads, activeId, bundled],
+  )
 
   /* ----------------------------------------------------------------- pins --- */
   const addPin = useCallback((pin: PinCard) => {
@@ -463,10 +466,10 @@ export default function App() {
     setPins((prev) => [pin, ...prev].slice(0, 20))
   }, [])
 
-  const removePin = (id: string) => {
+  const removePin = useCallback((id: string) => {
     setPins((prev) => prev.filter((pin) => pin.id !== id))
     sound.click()
-  }
+  }, [])
 
   const clearPins = useCallback(() => {
     if (!pins.length) return
@@ -483,6 +486,22 @@ export default function App() {
     showNotice('PINBOARD RESTORED')
     sound.click()
   }, [clearedPins, showNotice])
+
+  const dismissUndo = useCallback(() => setClearedPins(null), [])
+
+  const selectSlide = useCallback(
+    (id: string) => {
+      if (id === activeId) return
+      selectSpecimen(id)
+    },
+    [activeId, selectSpecimen],
+  )
+
+  const exportAllPins = useCallback(() => {
+    exportAllZip(pins, specimens)
+    showNotice('ARCHIVE WRITTEN · ZIP DOWNLOADED')
+    sound.shutter()
+  }, [pins, specimens, showNotice])
 
   return (
     <div
@@ -517,10 +536,7 @@ export default function App() {
       <SlideTray
         specimens={specimens}
         activeId={active?.id ?? ''}
-        onSelect={(id) => {
-          if (id === activeId) return
-          selectSpecimen(id)
-        }}
+        onSelect={selectSlide}
         onUpload={(file) => void handleUpload(file)}
         onRemove={removeUpload}
         busy={busyUpload || loading}
@@ -572,13 +588,9 @@ export default function App() {
           onRemove={removePin}
           onClear={clearPins}
           onUndo={undoClearPins}
-          onDismissUndo={() => setClearedPins(null)}
+          onDismissUndo={dismissUndo}
           onCopy={showNotice}
-          onExportAll={() => {
-            exportAllZip(pins, specimens)
-            showNotice('ARCHIVE WRITTEN · ZIP DOWNLOADED')
-            sound.shutter()
-          }}
+          onExportAll={exportAllPins}
         />
       </ErrorBoundary>
 
