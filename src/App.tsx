@@ -135,6 +135,11 @@ export default function App() {
 
   const specimens = useMemo(() => [...uploads, ...bundled], [uploads, bundled])
   const active = specimens.find((specimen) => specimen.id === activeId) ?? specimens[0] ?? null
+  const shareUrl = useMemo(() => {
+    if (typeof window === 'undefined') return ''
+    const hash = serializeUrlHash({ specimenId: active?.id ?? activeId, theme })
+    return `${window.location.origin}${window.location.pathname}${window.location.search}${hash}`
+  }, [active?.id, activeId, theme])
 
   const showNotice = useCallback((message: string) => {
     setNotice(message)
@@ -504,6 +509,7 @@ export default function App() {
         specimen={active}
         theme={theme}
         audioOn={audioOn}
+        shareUrl={shareUrl}
         scanning={scanning}
         onTheme={() => {
           sound.click()
@@ -515,6 +521,7 @@ export default function App() {
         }}
         onUpload={() => uploadInputRef.current?.click()}
         onHelp={() => setHelpOpen(true)}
+        onNotice={showNotice}
       />
 
       <SlideTray

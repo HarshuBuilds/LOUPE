@@ -36,6 +36,7 @@
 /* Explicit rings for the tray, dock and pinboard controls. The slide list
    clips its overflow, so slide rings sit inside the button edge. */
 .dock-btn:focus-visible,
+.link-btn:focus-visible,
 .snapshot-btn:focus-visible,
 .boundary-reset:focus-visible,
 .metadata-copy:focus-visible,

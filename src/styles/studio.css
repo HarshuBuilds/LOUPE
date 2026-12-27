@@ -205,6 +205,29 @@
   color: var(--ink);
 }
 
+.link-btn {
+  padding: 5px 8px;
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: var(--panel-hi);
+  border: 1px solid var(--border);
+  border-radius: 3px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.link-btn:hover {
+  color: var(--ink);
+  border-color: var(--border-hi);
+}
+
+.link-btn.is-copied {
+  color: var(--ink);
+  border-color: var(--amber);
+  background: rgba(255, 176, 0, 0.14);
+}
+
 .upload-btn {
   display: inline-flex;
   align-items: center;

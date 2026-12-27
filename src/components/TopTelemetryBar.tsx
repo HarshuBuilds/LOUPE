@@ -1,14 +1,17 @@
+import { useEffect, useRef, useState } from 'react'
 import type { Specimen, ThemeName } from '../lib/types'
-import { formatBytes } from '../lib/cards'
+import { copyText, formatBytes } from '../lib/cards'
 
 interface Props {
   specimen: Specimen | null
   theme: ThemeName
   audioOn: boolean
+  shareUrl: string
   onTheme: () => void
   onAudio: () => void
   onUpload: () => void
   onHelp: () => void
+  onNotice: (message: string) => void
   scanning: boolean
 }
 
@@ -16,12 +19,36 @@ export default function TopTelemetryBar({
   specimen,
   theme,
   audioOn,
+  shareUrl,
   onTheme,
   onAudio,
   onUpload,
   onHelp,
+  onNotice,
   scanning,
 }: Props) {
+  const [linkFeedback, setLinkFeedback] = useState<'copied' | 'failed' | null>(null)
+  const feedbackTimer = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current)
+    },
+    [],
+  )
+
+  const copyLink = () => {
+    if (!shareUrl) {
+      onNotice('NO LINK AVAILABLE · MOUNT A SPECIMEN FIRST')
+      return
+    }
+    void copyText(shareUrl).then((ok) => {
+      setLinkFeedback(ok ? 'copied' : 'failed')
+      if (!ok) onNotice('COPY LINK FAILED · CLIPBOARD ACCESS BLOCKED')
+      if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current)
+      feedbackTimer.current = window.setTimeout(() => setLinkFeedback(null), 1600)
+    })
+  }
   const exposure = specimen
     ? specimen.exif
         .filter((entry) => ['SENSITIVITY', 'APERTURE', 'SHUTTER'].includes(entry.label))
@@ -111,6 +138,22 @@ export default function TopTelemetryBar({
             <span className="switch-knob" />
           </span>
           <span className="switch-label engraved">AUDIO FX</span>
+        </button>
+
+        <button
+          type="button"
+          className={`link-btn mono${linkFeedback === 'copied' ? ' is-copied' : ''}`}
+          onClick={copyLink}
+          aria-label="Copy deep link to the active specimen and theme"
+          title="Copy the current specimen and theme link"
+        >
+          <span aria-live="polite">
+            {linkFeedback === 'copied'
+              ? 'Link copied'
+              : linkFeedback === 'failed'
+                ? 'Copy failed'
+                : 'Copy link'}
+          </span>
         </button>
 
         <button
