@@ -1824,6 +1824,36 @@ html[data-theme='daylight'] .dock-hint {
   border-color: var(--border-hi);
 }
 
+.pin-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.pin-filter-chip {
+  padding: 3px 5px;
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.pin-filter-chip:hover {
+  color: var(--ink);
+  border-color: var(--border-hi);
+}
+
+.pin-filter-chip.is-on {
+  color: #111214;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
 .pinboard-foot {
   display: flex;
   flex-direction: column;

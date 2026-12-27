@@ -1,7 +1,13 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { PinCard } from '../lib/types'
 import { copyText, downloadBlob, downloadPinPng } from '../lib/cards'
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
+import {
+  PIN_FILTERS,
+  filterPins,
+  pinFilterCounts,
+} from '../lib/pinboardFilter'
+import type { PinFilter } from '../lib/pinboardFilter'
 
 interface Props {
   pins: PinCard[]
@@ -25,6 +31,7 @@ export default function Pinboard({
   onCopy,
 }: Props) {
   const [confirming, setConfirming] = useState(false)
+  const [filter, setFilter] = useState<PinFilter>('all')
 
   // The clear control guards against a mis-click: a first press arms it and the
   // second clears the board. Leaving it alone disarms it again.
@@ -38,6 +45,13 @@ export default function Pinboard({
     setConfirming(false)
   }, [pins.length])
 
+  useEffect(() => {
+    if (pins.length === 0 && filter !== 'all') setFilter('all')
+  }, [pins.length, filter])
+
+  const counts = useMemo(() => pinFilterCounts(pins), [pins])
+  const visiblePins = useMemo(() => filterPins(pins, filter), [pins, filter])
+  const filterLabel = PIN_FILTERS.find((option) => option.id === filter)?.label ?? 'FILTERED'
   const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
 
   const exportJsonBundle = () => {
@@ -64,6 +78,26 @@ export default function Pinboard({
           {String(pins.length).padStart(2, '0')}
         </span>
       </header>
+
+      {pins.length > 0 ? (
+        <div className="pin-filters" role="group" aria-label="Filter pinned cards by lens type">
+          {PIN_FILTERS.map((option) => {
+            const active = filter === option.id
+            return (
+              <button
+                key={option.id}
+                type="button"
+                className={`pin-filter-chip mono${active ? ' is-on' : ''}`}
+                aria-label={`Show ${option.label.toLowerCase()} cards (${counts[option.id]})`}
+                aria-pressed={active}
+                onClick={() => setFilter(option.id)}
+              >
+                {option.label}
+              </button>
+            )
+          })}
+        </div>
+      ) : null}
 
       {undoCount > 0 && onUndo ? (
         <div className="pinboard-undo" role="status" aria-live="polite">
@@ -93,18 +127,27 @@ export default function Pinboard({
       ) : null}
 
       <div className="pinboard-list">
-        {pins.length === 0 ? (
+        {visiblePins.length === 0 ? (
           <div className="pinboard-empty">
             <span className="pinboard-empty-mark" aria-hidden="true">
               ▤
             </span>
-            <p className="engraved">NO EJECTED PLATES</p>
-            <p className="mono">
-              SNAP SWATCH or EJECT REPORT from a lens to pin an output here.
-            </p>
+            {pins.length === 0 ? (
+              <>
+                <p className="engraved">NO EJECTED PLATES</p>
+                <p className="mono">
+                  SNAP SWATCH or EJECT REPORT from a lens to pin an output here.
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="engraved">NO {filterLabel} PLATES</p>
+                <p className="mono">CHOOSE ALL TO SEE EVERY PINNED OUTPUT.</p>
+              </>
+            )}
           </div>
         ) : (
-          pins.map((pin) => (
+          visiblePins.map((pin) => (
             <article
               key={pin.id}
               className="pin"

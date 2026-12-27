@@ -245,6 +245,7 @@ export function buildSwatchCard({ specimen, crop, palette, lensRadius, index }: 
   return {
     id: uid(),
     kind: 'swatch',
+    lensType: 'chroma',
     title: `SWATCH ${palette[0]?.hex ?? '#------'}`,
     subtitle: `${specimen.filename} · ${ratio.toFixed(2)}:1 ${wcagGrade(ratio)}`,
     createdAt: Date.now(),
@@ -388,6 +389,7 @@ export function buildReportCard({
   return {
     id: uid(),
     kind: 'report',
+    lensType: lens.type,
     title: matched ? 'SPLICE FOUND' : 'ELA SNAPSHOT',
     subtitle: `${specimen.filename} · Δ ${stats.pct.toFixed(1)}% · ${gain}× · Q${quality}`,
     createdAt: Date.now(),
@@ -468,6 +470,7 @@ const MAX_STORED_PINS = 20
 interface StoredPin {
   id: string
   kind: PinCard['kind']
+  lensType?: PinCard['lensType']
   title: string
   subtitle: string
   createdAt: number
@@ -479,9 +482,11 @@ interface StoredPin {
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value)
 
+const LENS_TYPES: readonly string[] = ['ela', 'chroma', 'dither', 'sobel']
+
 function parseStoredPin(value: unknown): StoredPin | null {
   if (!isRecord(value)) return null
-  const { id, kind, title, subtitle, createdAt, png, css, json } = value
+  const { id, kind, lensType, title, subtitle, createdAt, png, css, json } = value
   if (typeof id !== 'string' || id.length === 0) return null
   if (kind !== 'swatch' && kind !== 'report') return null
   if (typeof title !== 'string' || typeof subtitle !== 'string') return null
@@ -489,7 +494,11 @@ function parseStoredPin(value: unknown): StoredPin | null {
   if (typeof png !== 'string' || !png.startsWith('data:image/png;base64,')) return null
   if (typeof css !== 'string') return null
   if (!isRecord(json)) return null
-  return { id, kind, title, subtitle, createdAt, png, css, json }
+  const stored: StoredPin = { id, kind, title, subtitle, createdAt, png, css, json }
+  if (typeof lensType === 'string' && LENS_TYPES.includes(lensType)) {
+    stored.lensType = lensType as PinCard['lensType']
+  }
+  return stored
 }
 
 /** Validate raw storage JSON; malformed or partial entries are dropped, never thrown. */
@@ -544,6 +553,7 @@ export function savePins(pins: PinCard[]): void {
   const stored: StoredPin[] = pins.slice(0, MAX_STORED_PINS).map((pin) => ({
     id: pin.id,
     kind: pin.kind,
+    lensType: pin.lensType,
     title: pin.title,
     subtitle: pin.subtitle,
     createdAt: pin.createdAt,

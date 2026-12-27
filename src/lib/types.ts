@@ -113,6 +113,8 @@ export interface SpliceVerdict {
 export interface PinCard {
   id: string
   kind: 'swatch' | 'report'
+  /** Lens that produced the card, used by the pinboard filter chips. */
+  lensType?: LensType
   title: string
   subtitle: string
   createdAt: number
