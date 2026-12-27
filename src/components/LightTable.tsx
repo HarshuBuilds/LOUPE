@@ -150,9 +150,11 @@ export default function LightTable({
   const announceRef = useRef<{ timer: number | null; pending: string }>({ timer: null, pending: '' })
 
   const elaLens = lenses.find((lens) => lens.type === 'ela')
+  const sobelLens = lenses.find((lens) => lens.type === 'sobel')
   const needsEla = Boolean(elaLens)
-  const needsSobel = lenses.some((lens) => lens.type === 'sobel')
+  const needsSobel = Boolean(sobelLens)
   const elaQuality = elaLens?.elaQuality ?? 75
+  const sobelThreshold = sobelLens?.threshold ?? 128
   const showInspector = needsSobel
 
   const ordered = useMemo(() => [...lenses].sort((a, b) => a.z - b.z || a.id.localeCompare(b.id)), [lenses])
@@ -202,7 +204,7 @@ export default function LightTable({
     const guard = elaGuardRef.current
     const token = guard.begin()
     const isStale = () => cancelled || !guard.isCurrent(token)
-    const sobel = needsSobel ? buildSobelLayer(specimen.lum, specimen.w, specimen.h) : null
+    const sobel = needsSobel ? buildSobelLayer(specimen.lum, specimen.w, specimen.h, sobelThreshold) : null
 
     if (!needsEla) {
       setLayers({ ela: null, sobel, median: 0 })
@@ -254,7 +256,7 @@ export default function LightTable({
     return () => {
       cancelled = true
     }
-  }, [specimen, needsEla, needsSobel, elaQuality, onNotice])
+  }, [specimen, needsEla, needsSobel, elaQuality, sobelThreshold, onNotice])
 
   /* ------------------------------------------------------------ nudge --- */
   // Arrow keys nudge the selected lens for the whole table, clamped to the
@@ -990,7 +992,7 @@ export default function LightTable({
             'close',
             'aperture' as const,
             ...(lens.type === 'ela' ? ['stepper' as const, 'quality' as const] : []),
-            ...(lens.type === 'dither' ? ['mode' as const] : []),
+            ...(lens.type === 'dither' || lens.type === 'sobel' ? ['mode' as const] : []),
           ] as ChromeItem[],
         })),
         compoundBadges.map((badge) => ({ x: badge.x, y: badge.y })),
@@ -1085,6 +1087,7 @@ export default function LightTable({
                     aperture={lens.radius}
                     ditherMode={lens.type === 'dither' ? lens.mode : undefined}
                     threshold={lens.type === 'dither' ? lens.threshold : undefined}
+                    sobelThreshold={lens.type === 'sobel' ? lens.threshold : undefined}
                     onAction={() => handleAction(lens, 'primary')}
                     onClose={() => onLensClose(lens.id)}
                     onAperture={(delta) => onLensParam(lens.id, { radius: lens.radius + delta })}
@@ -1105,6 +1108,11 @@ export default function LightTable({
                     }
                     onDitherTone={
                       lens.type === 'dither'
+                        ? (value) => onLensParam(lens.id, { threshold: value })
+                        : undefined
+                    }
+                    onSobelThreshold={
+                      lens.type === 'sobel'
                         ? (value) => onLensParam(lens.id, { threshold: value })
                         : undefined
                     }

@@ -1,5 +1,6 @@
 import type { DitherMode, DitherOptions, DitherTone } from './types'
 import { DEFAULT_ELA_QUALITY, clampElaQuality } from './elaQuality'
+import { DEFAULT_SOBEL_THRESHOLD, sobelEdgeStrength } from './sobelPresets'
 import { elaInWorker, opticsWorkerSupported } from './opticsWorker'
 import { StaleResultError } from './requestGuard'
 import type { RequestToken } from './requestGuard'
@@ -274,7 +275,12 @@ const EDGE_CYAN: [number, number, number] = [90, 226, 255]
 const EDGE_AMBER: [number, number, number] = [255, 176, 0]
 
 /** Sobel edge magnitude rendered as a cyan/amber blueprint map. */
-export function buildSobelLayer(lum: Uint8Array, w: number, h: number): HTMLCanvasElement {
+export function buildSobelLayer(
+  lum: Uint8Array,
+  w: number,
+  h: number,
+  threshold: number = DEFAULT_SOBEL_THRESHOLD,
+): HTMLCanvasElement {
   const canvas = makeCanvas(w, h)
   const ctx = ctx2d(canvas)
   const image = ctx.createImageData(w, h)
@@ -294,7 +300,7 @@ export function buildSobelLayer(lum: Uint8Array, w: number, h: number): HTMLCanv
           sy += v * gy[k]
         }
       }
-      const mag = Math.min(255, Math.hypot(sx, sy))
+      const mag = sobelEdgeStrength(Math.hypot(sx, sy), threshold)
       const t = mag / 255
       const colour = t > 0.62 ? mix(EDGE_CYAN, EDGE_AMBER, (t - 0.62) / 0.38) : mix(EDGE_BG, EDGE_CYAN, t / 0.62)
       const i = (y * w + x) * 4

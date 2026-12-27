@@ -1243,7 +1243,8 @@ html[data-theme='daylight'] .compound-badge {
 .lens-controls-layer .lens-pill,
 .lens-controls-layer .lens-stepper,
 .lens-controls-layer .lens-quality,
-.lens-controls-layer .lens-dither {
+.lens-controls-layer .lens-dither,
+.lens-controls-layer .lens-sobel {
   pointer-events: auto;
 }
 
@@ -2008,7 +2009,8 @@ html[data-theme='daylight'] .dock-hint {
   }
 
   .lens-quality,
-  .lens-dither {
+  .lens-dither,
+  .lens-sobel {
     transform: translate(-50%, -50%) scale(0.86);
   }
 

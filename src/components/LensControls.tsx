@@ -8,6 +8,7 @@ import {
   MIN_ELA_QUALITY,
   ditherToneOf,
 } from '../lib/layers'
+import { SOBEL_PRESETS, sobelPresetLabel } from '../lib/sobelPresets'
 import type { DitherMode } from '../lib/types'
 
 interface Props {
@@ -23,6 +24,7 @@ interface Props {
   aperture?: number
   ditherMode?: DitherMode
   threshold?: number
+  sobelThreshold?: number
   onAction: () => void
   onClose: () => void
   onGain?: (delta: number) => void
@@ -30,6 +32,7 @@ interface Props {
   onAperture?: (delta: number) => void
   onDitherMode?: (mode: DitherMode) => void
   onDitherTone?: (threshold: number) => void
+  onSobelThreshold?: (threshold: number) => void
 }
 
 const MIN_GAIN = 10
@@ -65,6 +68,7 @@ export default function LensControls({
   aperture,
   ditherMode,
   threshold,
+  sobelThreshold,
   onAction,
   onClose,
   onGain,
@@ -72,6 +76,7 @@ export default function LensControls({
   onAperture,
   onDitherMode,
   onDitherTone,
+  onSobelThreshold,
 }: Props) {
   const slot = (item: ChromeAnchor['item']) => anchors.find((anchor) => anchor.item === item)
   const readoutSlot = slot('readout')
@@ -248,6 +253,40 @@ export default function LensControls({
         >
           ×
         </button>
+      ) : null}
+
+      {modeSlot && sobelThreshold !== undefined && onSobelThreshold ? (
+        <div
+          className="lens-dither lens-sobel"
+          style={at(cx, cy, modeSlot)}
+          data-lens={lensId}
+          role="group"
+          aria-label="Sobel edge threshold"
+        >
+          <div className="lens-dither-row" role="group" aria-label="Edge threshold presets">
+            {SOBEL_PRESETS.map((preset) => {
+              const active = sobelThreshold === preset.threshold
+              return (
+                <button
+                  key={preset.id}
+                  type="button"
+                  className={`lens-dither-btn mono${active ? ' is-on' : ''}`}
+                  aria-label={`Set edge threshold to ${preset.label.toLowerCase()} (${preset.threshold})`}
+                  aria-pressed={active}
+                  onClick={(event) => {
+                    event.stopPropagation()
+                    onSobelThreshold(preset.threshold)
+                  }}
+                >
+                  {preset.label}
+                </button>
+              )
+            })}
+          </div>
+          <div className="lens-dither-state mono" aria-live="polite">
+            X-RAY · {sobelPresetLabel(sobelThreshold)} · THR {sobelThreshold}
+          </div>
+        </div>
       ) : null}
 
       {modeSlot && ditherMode && threshold !== undefined && onDitherMode && onDitherTone ? (
