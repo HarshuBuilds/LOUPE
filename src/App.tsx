@@ -6,12 +6,8 @@ import LensDock from './components/LensDock'
 import Pinboard from './components/Pinboard'
 import ShortcutSheet from './components/ShortcutSheet'
 import ErrorBoundary from './components/ErrorBoundary'
-import {
-  MAX_UPLOAD_BYTES,
-  MAX_UPLOAD_SLIDES,
-  loadSpecimens,
-  specimenFromFile,
-} from './lib/specimens'
+import { MAX_UPLOAD_SLIDES, loadSpecimens, specimenFromFile } from './lib/specimens'
+import { validateUploadFile } from './lib/uploadValidation'
 import { exportAllZip, loadPins, savePins } from './lib/cards'
 import {
   deleteUploadedSlide,
@@ -393,15 +389,9 @@ export default function App() {
       sound.click()
       return
     }
-    const looksReadable =
-      /^image\/(jpeg|png|webp)$/i.test(file.type) || /\.(jpe?g|png|webp)$/i.test(file.name)
-    if (!looksReadable) {
-      showNotice('UNSUPPORTED FORMAT · JPEG / PNG / WEBP ONLY')
-      sound.click()
-      return
-    }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      showNotice(`FILE REJECTED · ${MAX_UPLOAD_BYTES / 1024 / 1024} MB LIMIT`)
+    const validation = validateUploadFile(file)
+    if (!validation.valid) {
+      showNotice(validation.message ?? 'FILE REJECTED')
       sound.click()
       return
     }

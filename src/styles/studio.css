@@ -469,6 +469,35 @@
   background: rgba(255, 79, 0, 0.06);
 }
 
+.dropzone.is-dragover {
+  border-color: var(--accent);
+  background: rgba(255, 79, 0, 0.14);
+  box-shadow: inset 0 0 0 1px rgba(255, 79, 0, 0.35);
+}
+
+.dropzone.is-dragover .dropzone-plus {
+  color: var(--accent);
+  border-color: var(--accent);
+}
+
+.dropzone.has-error {
+  border-color: rgba(255, 79, 0, 0.75);
+}
+
+.dropzone-error {
+  margin: 0;
+  padding: 0 10px 8px;
+  font-size: 7.5px;
+  line-height: 1.4;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #ff7a45;
+}
+
+html[data-theme='daylight'] .dropzone-error {
+  color: #a3241b;
+}
+
 .dropzone.is-busy {
   opacity: 0.55;
   pointer-events: none;

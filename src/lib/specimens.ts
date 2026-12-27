@@ -13,6 +13,7 @@ import { decodeInWorker, opticsWorkerSupported } from './opticsWorker'
 import { StaleResultError } from './requestGuard'
 import type { RequestToken } from './requestGuard'
 import type { ForensicInfo, Specimen, SpecimenProvenance } from './types'
+import { MAX_UPLOAD_BYTES } from './uploadValidation'
 
 export interface LoadOptions {
   /** Returns true when a newer load or slide switch superseded this request. */
@@ -22,7 +23,7 @@ export interface LoadOptions {
 const BASE = import.meta.env.BASE_URL
 
 export const MAX_UPLOAD_SLIDES = 5
-export const MAX_UPLOAD_BYTES = 40 * 1024 * 1024
+export { MAX_UPLOAD_BYTES }
 
 const PLAN = [
   { slot: '01-camera-exif.jpg', label: 'SPECIMEN 01', role: 'EXIF / PRIVACY' },

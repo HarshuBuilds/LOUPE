@@ -1,5 +1,6 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_SLIDES } from '../lib/specimens'
+import { validateUploadFile } from '../lib/uploadValidation'
 import type { Specimen } from '../lib/types'
 
 interface Props {
@@ -38,8 +39,20 @@ function SlideThumb({ specimen }: { specimen: Specimen }) {
 
 export default function SlideTray({ specimens, activeId, onSelect, onUpload, onRemove, busy }: Props) {
   const inputRef = useRef<HTMLInputElement | null>(null)
+  const [dragActive, setDragActive] = useState(false)
+  const [dropError, setDropError] = useState<string | null>(null)
   const uploadCount = specimens.filter(isUploaded).length
   const atLimit = uploadCount >= MAX_UPLOAD_SLIDES
+
+  const acceptFile = (file: File) => {
+    const validation = validateUploadFile(file)
+    if (!validation.valid) {
+      setDropError(validation.message ?? 'FILE REJECTED')
+      return
+    }
+    setDropError(null)
+    onUpload(file)
+  }
 
   return (
     <aside className="tray" aria-label="Specimen tray">
@@ -93,15 +106,31 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
       </div>
 
       <div
-        className={`dropzone ${busy ? 'is-busy' : ''}`}
+        className={`dropzone ${busy ? 'is-busy' : ''} ${dragActive ? 'is-dragover' : ''} ${dropError ? 'has-error' : ''}`}
         aria-busy={busy}
+        onDragEnter={(event) => {
+          event.preventDefault()
+          setDragActive(true)
+        }}
         onDragOver={(event) => {
           event.preventDefault()
+          event.dataTransfer.dropEffect = 'copy'
+          setDragActive(true)
+        }}
+        onDragLeave={(event) => {
+          const next = event.relatedTarget as Node | null
+          if (next && event.currentTarget.contains(next)) return
+          setDragActive(false)
         }}
         onDrop={(event) => {
           event.preventDefault()
+          setDragActive(false)
           const file = event.dataTransfer.files?.[0]
-          if (file) onUpload(file)
+          if (!file) {
+            setDropError('NO FILE DROPPED · CHOOSE A JPEG / PNG / WEBP')
+            return
+          }
+          acceptFile(file)
         }}
       >
         <button
@@ -118,7 +147,9 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
           <span>
             <span className="engraved">{atLimit ? 'TRAY FULL' : 'DROP IMAGE'}</span>
             <span className="dropzone-sub mono">
-              PNG · JPEG · WEBP · {MAX_UPLOAD_BYTES / 1024 / 1024} MB MAX
+              {dragActive
+                ? 'RELEASE TO MOUNT'
+                : `PNG · JPEG · WEBP · ${MAX_UPLOAD_BYTES / 1024 / 1024} MB MAX`}
             </span>
           </span>
         </button>
@@ -130,10 +161,15 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
           hidden
           onChange={(event) => {
             const file = event.target.files?.[0]
-            if (file) onUpload(file)
+            if (file) acceptFile(file)
             event.target.value = ''
           }}
         />
+        {dropError ? (
+          <p className="dropzone-error mono" role="alert">
+            {dropError}
+          </p>
+        ) : null}
       </div>
 
       <footer id="tray-foot-status" className={`tray-foot mono ${atLimit ? 'is-limit' : ''}`}>
