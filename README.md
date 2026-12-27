@@ -7,18 +7,24 @@ is a React + TypeScript + Vite single-page site.
 ## Overview
 
 - Mount a bundled specimen from the slide tray, or upload a local JPEG, PNG or
-  WebP file. Uploaded slides can be removed individually.
+  WebP file by picker or drag-and-drop. Uploaded slides can be removed
+  individually. Rejected files show clear inline error feedback in the drop
+  zone while an active drag highlights the drop target.
 - Drag the lens rings across the photograph. Lenses that overlap form a
   compound optic: filters stack inside the overlap, and a magnifier reads
   through any filter in front of it.
 - Pin swatch cards and forensic report cards to the pinboard. Cards persist in
   browser storage across reloads, can be unpinned one at a time, or cleared
-  together with a one-click undo. Copy a card's CSS, export all cards as a ZIP,
-  download all cards as one structured JSON bundle, or copy one consolidated
-  `:root` CSS custom-property block for every pinned card.
+  together with a one-click undo. Filter pinned cards with the `ALL` / `ELA` /
+  `CHROMATIC` / `DITHER` / `EXIF` lens-type chips when cards are present. Copy a
+  card's CSS, export all cards as a ZIP, download all cards as one structured
+  JSON bundle, or copy one consolidated `:root` CSS custom-property block for
+  every pinned card.
 - The active specimen and theme are kept in the URL hash, so reloading the page
-  or opening a shared link restores the same view. Unknown specimen IDs and
-  themes fall back safely to the default slide and theme.
+  or opening a shared link restores the same view. The top bar `Copy link`
+  button copies the current deep-link URL with brief inline `Link copied`
+  feedback and a fallback notice if clipboard access fails. Unknown specimen
+  IDs and themes fall back safely to the default slide and theme.
 - The interfaces keep keyboard control, touch-friendly lens controls, modal
   focus trapping, live status announcements and reduced-motion behaviour.
 - The light table and pinboard sit inside reusable error boundaries. If one
@@ -33,9 +39,9 @@ is a React + TypeScript + Vite single-page site.
 | Key | Lens | What it does |
 | --- | --- | --- |
 | A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a 50–98 slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. Choosing another quality recomputes the ELA layer cleanly. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
-| B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. |
+| B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. Each palette swatch copies its HEX value in one click, and the adjacent `OK` button copies its OKLCH value, with inline copied feedback and accessible `aria-label`s. |
 | C | DITHER | Dither stamp. Renders the region with a chosen algorithm (Bayer or Atkinson) and tone/level preset (shadow, mid, highlight), with an adjustable threshold and dot scale, and exports it. Algorithm and tone preset controls sit in the lens chrome as labelled buttons with `aria-pressed` state and a live `ALGORITHM · THR` readout; the wheel still scrubs the threshold and Alt + wheel changes dot scale. |
-| D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, a metadata summary inspector, and a metadata scrub export at native resolution. |
+| D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, with Soft / Standard / Crisp edge-threshold presets (`96` / `128` / `160`) in the lens chrome, `aria-pressed` state and a live `X-RAY · PRESET · THR` readout. Mounting it also opens the metadata summary inspector, and its action exports a metadata scrub at native resolution. |
 
 Each lens supports wheel aperture changes, Shift + wheel parameters, Alt + wheel
 dither dot scale, and the action button to eject a card or export a file.
@@ -77,6 +83,10 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   `css` and `json` per card). `COPY ALL CSS` copies one consolidated `:root`
   custom-property block that merges each card's declarations in pin order with
   a comment per card; duplicate variable names keep source order.
+- When cards exist, lens-type filter chips (`ALL` / `ELA` / `CHROMATIC` / `DITHER` /
+  `EXIF`) show only matching cards and keep the original board order. When a
+  filter has no cards, the board shows an empty-filter message until `ALL` is
+  selected. Filtering is backed by pure helpers in `src/lib/pinboardFilter.ts`.
 - Cards restored from storage still download as PNG and copy CSS/JSON.
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region
@@ -92,6 +102,11 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 - Up to five uploads can be mounted at once. When the tray is full, the upload
   control shows the limit and rejects another file with a status message;
   remove an uploaded slide to make room.
+- Upload validation lives in the pure `src/lib/uploadValidation.ts` helper. It
+  checks allowed image MIME types and extensions (JPEG, PNG, WebP) and the
+  40 MB limit before a file reaches the decoder. The same helper runs for the
+  file picker and drag-and-drop; an active drag highlights the drop zone, and a
+  rejected file shows an inline error message in the tray.
 - Uploaded slides have a remove (`×`) button. Removing the active slide selects
   the next slide in its place (or the previous one at the end of the tray) and
   resets the lenses for the newly selected slide.
@@ -105,6 +120,7 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | Input | Action |
 | --- | --- |
 | `A` / `B` / `C` / `D` | Mount or remove a lens |
+| `P` | Pin the active lens reading to the pinboard |
 | `R` | Clear all mounted lenses |
 | `[` / `]` | Previous / next slide |
 | `[` / `]` (lens focused) | Rotate the bezel |
@@ -125,8 +141,10 @@ Arrow-key nudges move the active lens in 0.01 steps (`Shift` uses 0.04) and
 are clamped to the `sourceRectOf` bounds, so the lens glass stays inside the
 photographed plate. Nudging is ignored while typing in an input or while a
 modal dialog such as the shortcut sheet is open. When a lens is focused, `[`
-and `]` rotate that lens's bezel instead of changing slides. `R` or the subtle
-`CLEAR` dock action removes every mounted lens from the current slide.
+and `]` rotate that lens's bezel instead of changing slides. `P` pins the active
+selected lens reading directly to the pinboard (Chromatic swatch or ELA report)
+and is ignored in inputs and open dialogs. `R` or the subtle `CLEAR` dock action
+removes every mounted lens from the current slide.
 
 ## URL hash deep-linking
 
@@ -136,6 +154,10 @@ The hash carries the active specimen and theme, for example
 On load, the hash is parsed defensively: an unknown specimen ID is validated
 against the mounted slides (bundled and restored uploads) and falls back to the
 normal default slide, and an unknown theme is ignored in favour of `darkroom`.
+The top bar `Copy link` button copies this full URL (including the active
+specimen and theme hash) to the clipboard. The button shows `Link copied`
+briefly after success, or `Copy failed` plus a status notice when clipboard
+access is blocked.
 
 ## Themes and contrast
 
@@ -160,10 +182,12 @@ npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 101 unit tests with `node --test` across image size parsing,
+`npm test` runs 125 unit tests with `node --test` across image size parsing,
 compound geometry, optics core maths, upload storage, report JSON, theme token
 contrast, metadata, request guards, pinboard bulk exports, URL hash parsing,
-ELA quality clamping and lens nudge clamping.
+ELA quality clamping, lens nudge clamping, Sobel threshold/preset helpers,
+HEX/OKLCH swatch copy formatting, pinboard lens-type filters and upload/drop
+validation.
 
 GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
 for every push to `main` and every pull request.
@@ -172,8 +196,10 @@ for every push to `main` and every pull request.
 
 `playwright.config.ts` and `e2e/smoke.spec.ts` hold an optional smoke suite that
 covers app load, the shortcut sheet (`?`, `F1` and `Escape`), slide cycling with
-`[` and `]`, lens mounts with `A`–`D`, clearing lenses with `R`, and pinboard
-persistence across reload.
+`[` and `]`, lens mounts with `A`–`D`, clearing lenses with `R`, the `P` pin
+shortcut, arrow-key lens nudging, ELA quality / Dither / Sobel preset controls,
+pinboard lens-type filter chips, the pinboard Undo banner, URL hash
+deep-linking, and pinboard persistence across reload.
 
 Playwright is deliberately not a project dependency, so `npm ci`, build, lint
 and unit tests stay lightweight. Install it on demand and run the suite:
