@@ -853,6 +853,71 @@ export default function LightTable({
     [layers, specimen, cropOf, frameOf, verdictFor],
   )
 
+  /* -------------------------------------------------------- pin shortcut --- */
+  const pinSelected = useCallback(() => {
+    if (!layout) return
+    const lens =
+      lenses.find((candidate) => candidate.id === selectedLensId) ??
+      [...lenses].sort((a, b) => b.z - a.z || a.id.localeCompare(b.id))[0]
+    if (!lens) {
+      onNotice('NO LENS MOUNTED TO PIN')
+      return
+    }
+
+    let card: PinCard | null = null
+    let label = ''
+    if (lens.type === 'chroma') {
+      if ((palettes[lens.id] ?? []).length < 2) {
+        onNotice('NO OPTICAL SAMPLE IN THE GLASS · RESIZE THE LENS')
+        return
+      }
+      card = swatchCardFor(lens)
+      label = 'SWATCH'
+    } else if (lens.type === 'ela') {
+      if (!layers.ela) {
+        onNotice('ELA PASS STILL RUNNING')
+        return
+      }
+      card = reportCardFor(lens)
+      label = 'REPORT'
+    } else {
+      onNotice('PIN SUPPORTS ELA AND CHROMA READINGS')
+      return
+    }
+    if (!card) {
+      onNotice('READING NOT READY TO PIN')
+      return
+    }
+    sound.shutter()
+    onEject(card)
+    onNotice(`READING PINNED · ${label}`)
+  }, [
+    layout,
+    lenses,
+    selectedLensId,
+    palettes,
+    layers.ela,
+    swatchCardFor,
+    reportCardFor,
+    onEject,
+    onNotice,
+  ])
+
+  // P pins the active lens reading. Inputs and open dialogs keep their keys.
+  useEffect(() => {
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key.toLowerCase() !== 'p') return
+      if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return
+      const target = event.target as HTMLElement | null
+      if (target && (/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName) || target.isContentEditable)) return
+      if (document.querySelector('[role="dialog"][aria-modal="true"]')) return
+      event.preventDefault()
+      pinSelected()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [pinSelected])
+
   /* ------------------------------------------------------------- cold open --- */
   useEffect(() => {
     if (!coldOpen || !layout || building || !layers.ela) return

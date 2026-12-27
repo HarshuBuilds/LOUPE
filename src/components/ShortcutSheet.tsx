@@ -8,6 +8,7 @@ interface Props {
 
 const ROWS: Array<[string, string]> = [
   ['A / B / C / D', 'Mount or remove a lens'],
+  ['P', 'Pin the active lens reading to the pinboard'],
   ['R', 'Clear all mounted lenses'],
   ['[ / ]', 'Previous / next slide'],
   ['[ / ] (lens focused)', 'Rotate the bezel'],
