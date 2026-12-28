@@ -17,6 +17,7 @@ import {
 } from './lib/uploadStore'
 import { sound } from './lib/soundEngine'
 import { createRequestGuard, isStaleResult } from './lib/requestGuard'
+import { SPLIT_DEFAULT, clampSplitPosition } from './lib/splitWipe'
 import { parseUrlHash, serializeUrlHash } from './lib/urlHash'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
@@ -121,6 +122,8 @@ export default function App() {
   const [busyUpload, setBusyUpload] = useState(false)
   const [coldOpen, setColdOpen] = useState(false)
   const [helpOpen, setHelpOpen] = useState(false)
+  const [splitWipe, setSplitWipe] = useState(false)
+  const [splitPos, setSplitPos] = useState(SPLIT_DEFAULT)
 
   const studioRef = useRef<HTMLDivElement | null>(null)
   const uploadInputRef = useRef<HTMLInputElement | null>(null)
@@ -274,6 +277,15 @@ export default function App() {
     showNotice('ALL LENSES CLEARED')
   }, [lenses.length, showNotice])
 
+  const moveSplitPos = useCallback((pos: number) => setSplitPos(clampSplitPosition(pos)), [])
+
+  const toggleSplitWipe = useCallback(() => {
+    const next = !splitWipe
+    setSplitWipe(next)
+    sound.click()
+    showNotice(next ? 'SPLIT WIPE ON · DRAG OR USE ARROW KEYS' : 'SPLIT WIPE OFF')
+  }, [splitWipe, showNotice])
+
   const toggleLens = useCallback((type: LensType) => {
     sound.click()
     setLenses((prev) => {
@@ -342,9 +354,9 @@ export default function App() {
       if (event.metaKey || event.ctrlKey || event.altKey) return
       // A focused lens handles its own keys first (brackets rotate the bezel).
       if (event.defaultPrevented) return
-      // The shortcut sheet owns the keyboard while it is open; A–D must not
-      // rearrange the table behind a modal.
-      if (helpOpen) return
+      // The shortcut sheet (and any other modal dialog) owns the keyboard
+      // while open; shortcuts must not rearrange the table behind it.
+      if (helpOpen || document.querySelector('[role="dialog"][aria-modal="true"]')) return
 
       if (event.key === '?' || event.key === 'F1') {
         event.preventDefault()
@@ -370,6 +382,12 @@ export default function App() {
         return
       }
 
+      if (event.key.toLowerCase() === 'v') {
+        event.preventDefault()
+        toggleSplitWipe()
+        return
+      }
+
       const mount: Record<string, LensType> = { a: 'ela', b: 'chroma', c: 'dither', d: 'sobel' }
       const type = mount[event.key.toLowerCase()]
       if (type) {
@@ -380,7 +398,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
@@ -557,6 +575,9 @@ export default function App() {
             selectedLensId={selectedLensId}
             theme={theme}
             coldOpen={coldOpen && Boolean(active.forensic)}
+            splitWipe={splitWipe}
+            splitPos={splitPos}
+            onSplitPos={moveSplitPos}
             onLensMove={moveLens}
             onLensParam={patchLens}
             onLensActivate={promoteLens}
@@ -579,7 +600,13 @@ export default function App() {
         )}
       </ErrorBoundary>
 
-      <LensDock active={lenses.map((lens) => lens.type)} onToggle={toggleLens} onClear={clearLenses} />
+      <LensDock
+        active={lenses.map((lens) => lens.type)}
+        onToggle={toggleLens}
+        onClear={clearLenses}
+        splitWipe={splitWipe}
+        onToggleSplit={toggleSplitWipe}
+      />
 
       <ErrorBoundary label="PINBOARD" className="pinboard">
         <Pinboard

@@ -1,4 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type {
+  CSSProperties,
+  KeyboardEvent as ReactKeyboardEvent,
+  PointerEvent as ReactPointerEvent,
+} from 'react'
 import {
   ELA_REFERENCE_GAIN,
   buildElaLayer,
@@ -27,6 +32,13 @@ import {
 import type { ChromeItem, Circle } from '../lib/compound'
 import { heuristicSpliceVerdict } from '../lib/opticsCore'
 import { StaleResultError, createRequestGuard } from '../lib/requestGuard'
+import {
+  SPLIT_COARSE_STEP,
+  SPLIT_STEP,
+  clampSplitPosition,
+  nudgeSplitPosition,
+  splitPositionFromPointer,
+} from '../lib/splitWipe'
 import {
   buildReportCard,
   buildSwatchCard,
@@ -64,6 +76,9 @@ interface Props {
   selectedLensId: string | null
   theme: ThemeName
   coldOpen: boolean
+  splitWipe: boolean
+  splitPos: number
+  onSplitPos: (pos: number) => void
   onLensMove: (id: string, nx: number, ny: number) => void
   onLensParam: (id: string, patch: Partial<LensState>) => void
   onLensActivate: (id: string) => void
@@ -119,6 +134,9 @@ export default function LightTable({
   selectedLensId,
   theme,
   coldOpen,
+  splitWipe,
+  splitPos,
+  onSplitPos,
   onLensMove,
   onLensParam,
   onLensActivate,
@@ -127,6 +145,7 @@ export default function LightTable({
   onNotice,
 }: Props) {
   const stageRef = useRef<HTMLElement | null>(null)
+  const frameRef = useRef<HTMLDivElement | null>(null)
   const baseRef = useRef<HTMLCanvasElement | null>(null)
   const overlayRef = useRef<HTMLCanvasElement | null>(null)
   const scratchRef = useRef<HTMLCanvasElement | null>(null)
@@ -1079,6 +1098,56 @@ export default function LightTable({
     return specimen.gps ? 'GPS EXPOSED' : 'GPS CLEAR'
   }
 
+  /* --------------------------------------------------------- split wipe --- */
+  const splitPercent = Math.round(clampSplitPosition(splitPos) * 100)
+
+  const moveSplitFromPointer = (clientX: number) => {
+    const frame = frameRef.current
+    if (!frame) return
+    const rect = frame.getBoundingClientRect()
+    onSplitPos(splitPositionFromPointer(clientX, rect))
+  }
+
+  const handleSplitPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
+    event.preventDefault()
+    event.currentTarget.setPointerCapture(event.pointerId)
+    moveSplitFromPointer(event.clientX)
+  }
+
+  const handleSplitPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (!event.currentTarget.hasPointerCapture(event.pointerId)) return
+    moveSplitFromPointer(event.clientX)
+  }
+
+  const handleSplitPointerEnd = (event: ReactPointerEvent<HTMLDivElement>) => {
+    if (event.currentTarget.hasPointerCapture(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId)
+    }
+  }
+
+  const handleSplitKeyDown = (event: ReactKeyboardEvent<HTMLDivElement>) => {
+    const step = event.shiftKey ? SPLIT_COARSE_STEP : SPLIT_STEP
+    let next: number | null = null
+    switch (event.key) {
+      case 'ArrowLeft':
+        next = nudgeSplitPosition(splitPos, -step)
+        break
+      case 'ArrowRight':
+        next = nudgeSplitPosition(splitPos, step)
+        break
+      case 'Home':
+        next = 0
+        break
+      case 'End':
+        next = 1
+        break
+      default:
+        return
+    }
+    event.preventDefault()
+    onSplitPos(next)
+  }
+
   /* -------------------------------------------------------------- view --- */
   const topLabels = layout
     ? Array.from({ length: Math.floor(layout.width / 100) + 1 }, (_, i) => i * 100)
@@ -1086,6 +1155,13 @@ export default function LightTable({
   const leftLabels = layout
     ? Array.from({ length: Math.floor(layout.height / 100) + 1 }, (_, i) => i * 100)
     : []
+  const frameStyle = layout
+    ? ({
+        width: layout.width,
+        height: layout.height,
+        '--split-x': `${Math.round(clampSplitPosition(splitPos) * layout.width)}px`,
+      } as CSSProperties)
+    : undefined
 
   return (
     <section className="stage" ref={stageRef} role="main" aria-label="Illuminated light table">
@@ -1110,32 +1186,37 @@ export default function LightTable({
             ))}
           </div>
 
-          <div className="photo-frame" style={{ width: layout.width, height: layout.height }}>
+          <div
+            ref={frameRef}
+            className={`photo-frame${splitWipe ? ' is-split' : ''}`}
+            style={frameStyle}
+          >
             <canvas ref={baseRef} className="layer layer--base" />
             <canvas ref={overlayRef} className="layer layer--overlay" />
-            {ordered.map((lens, index) => {
-              const frame = frameOf(lens)
-              return (
-                <OpticalLens
-                  key={lens.id}
-                  lens={lens}
-                  cx={frame.cx}
-                  cy={frame.cy}
-                  r={frame.r}
-                  viewport={{ width: layout.width, height: layout.height }}
-                  palette={palettes[lens.id] ?? []}
-                  probe={probes[lens.id]}
-                  onMove={(nx, ny) => onLensMove(lens.id, nx, ny)}
-                  onParam={(patch) => onLensParam(lens.id, patch)}
-                  onActivate={() => onLensActivate(lens.id)}
-                  onClose={() => onLensClose(lens.id)}
-                  index={index}
-                />
-              )
-            })}
+            <div className="lens-field">
+              {ordered.map((lens, index) => {
+                const frame = frameOf(lens)
+                return (
+                  <OpticalLens
+                    key={lens.id}
+                    lens={lens}
+                    cx={frame.cx}
+                    cy={frame.cy}
+                    r={frame.r}
+                    viewport={{ width: layout.width, height: layout.height }}
+                    palette={palettes[lens.id] ?? []}
+                    probe={probes[lens.id]}
+                    onMove={(nx, ny) => onLensMove(lens.id, nx, ny)}
+                    onParam={(patch) => onLensParam(lens.id, patch)}
+                    onActivate={() => onLensActivate(lens.id)}
+                    onClose={() => onLensClose(lens.id)}
+                    index={index}
+                  />
+                )
+              })}
 
-            <div className="lens-controls-layer">
-              {ordered.map((lens) => {
+              <div className="lens-controls-layer">
+                {ordered.map((lens) => {
                 const frame = frameOf(lens)
                 return (
                   <LensControls
@@ -1183,19 +1264,52 @@ export default function LightTable({
                     }
                   />
                 )
-              })}
+                })}
+              </div>
+
+              {compoundBadges.map((badge) => (
+                <div
+                  key={badge.key}
+                  className="compound-badge mono"
+                  style={{ left: badge.x, top: badge.y }}
+                  aria-hidden="true"
+                >
+                  {badge.label}
+                </div>
+              ))}
             </div>
 
-            {compoundBadges.map((badge) => (
-              <div
-                key={badge.key}
-                className="compound-badge mono"
-                style={{ left: badge.x, top: badge.y }}
-                aria-hidden="true"
-              >
-                {badge.label}
-              </div>
-            ))}
+            {splitWipe ? (
+              <>
+                <span className="split-label split-label--original mono" aria-hidden="true">
+                  ORIGINAL
+                </span>
+                <span className="split-label split-label--optics mono" aria-hidden="true">
+                  OPTICS
+                </span>
+                <div
+                  className="split-divider"
+                  role="separator"
+                  aria-orientation="vertical"
+                  aria-label="Original image and optical overlay comparison divider"
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={splitPercent}
+                  aria-valuetext={`${splitPercent}% original photograph, ${100 - splitPercent}% optical overlay`}
+                  tabIndex={0}
+                  title="Drag or use arrow keys to move the comparison divider"
+                  onPointerDown={handleSplitPointerDown}
+                  onPointerMove={handleSplitPointerMove}
+                  onPointerUp={handleSplitPointerEnd}
+                  onPointerCancel={handleSplitPointerEnd}
+                  onKeyDown={handleSplitKeyDown}
+                >
+                  <span className="split-handle" aria-hidden="true">
+                    ⇔
+                  </span>
+                </div>
+              </>
+            ) : null}
           </div>
         </div>
       ) : null}

@@ -16,9 +16,11 @@ interface Props {
   active: LensType[]
   onToggle: (type: LensType) => void
   onClear: () => void
+  splitWipe: boolean
+  onToggleSplit: () => void
 }
 
-export default function LensDock({ active, onToggle, onClear }: Props) {
+export default function LensDock({ active, onToggle, onClear, splitWipe, onToggleSplit }: Props) {
   return (
     <div className="dock" role="toolbar" aria-label="Optical instrument dock">
       <div className="dock-body">
@@ -63,9 +65,27 @@ export default function LensDock({ active, onToggle, onClear }: Props) {
             <span className="dock-name engraved">CLEAR</span>
           </span>
         </button>
+        <button
+          type="button"
+          className={`dock-btn dock-btn--split ${splitWipe ? 'is-on' : ''}`}
+          aria-label="Split-wipe comparison (V)"
+          aria-pressed={splitWipe}
+          aria-keyshortcuts="V"
+          title="Toggle split-wipe comparison of original and optics · shortcut V"
+          onClick={onToggleSplit}
+        >
+          <span className="dock-glyph" aria-hidden="true">
+            ◫
+          </span>
+          <span className="dock-text">
+            <span className="dock-code mono">V</span>
+            <span className="dock-name engraved">SPLIT</span>
+          </span>
+          <span className="dock-led" aria-hidden="true" />
+        </button>
       </div>
       <div className="dock-hint mono">
-        DRAG RING · WHEEL APERTURE · SHIFT PARAM · ALT DOTS · ? KEYS
+        DRAG RING · WHEEL APERTURE · SHIFT PARAM · ALT DOTS · V WIPE · ? KEYS
       </div>
     </div>
   )

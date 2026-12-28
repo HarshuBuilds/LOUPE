@@ -47,6 +47,8 @@
 .pin-action:focus-visible,
 .pin-bulk-btn:focus-visible,
 .pin-filter-chip:focus-visible,
+.pin-search-input:focus-visible,
+.pin-search-clear:focus-visible,
 .pin-clear:focus-visible,
 .pin-undo-btn:focus-visible,
 .pin-undo-dismiss:focus-visible,
@@ -66,6 +68,10 @@
 
 .dock-btn:focus-visible {
   border-color: var(--accent);
+}
+
+.split-divider {
+  -webkit-tap-highlight-color: transparent;
 }
 
 .lens:focus-visible {
