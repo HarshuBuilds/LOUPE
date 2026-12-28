@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type {
   CSSProperties,
   KeyboardEvent as ReactKeyboardEvent,
@@ -6,6 +6,7 @@ import type {
 } from 'react'
 import { sound } from '../lib/soundEngine'
 import { copyText } from '../lib/cards'
+import { topContrastPairs } from '../lib/contrastMatrix'
 import {
   swatchCopiedFeedback,
   swatchCopyLabel,
@@ -80,6 +81,10 @@ export default function OpticalLens({
   const dragRef = useRef<{ px: number; py: number; nx: number; ny: number } | null>(null)
   const copyTimerRef = useRef<number | null>(null)
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+  const contrastPairs = useMemo(
+    () => (lens.type === 'chroma' ? topContrastPairs(palette, 3) : []),
+    [lens.type, palette],
+  )
 
   useEffect(
     () => () => {
@@ -349,6 +354,25 @@ export default function OpticalLens({
           </span>
           <span className="probe-line mono">{probe.hex}</span>
           <span className="probe-line probe-line--oklch mono">{probe.oklch}</span>
+        </div>
+      ) : null}
+
+      {lens.type === 'chroma' && contrastPairs.length > 0 ? (
+        <div className="contrast-pairs" role="list" aria-label="Palette WCAG contrast pairs">
+          {contrastPairs.map((pair) => (
+            <span
+              key={`${pair.a.hex}-${pair.b.hex}`}
+              className={`contrast-pair is-${pair.badge.toLowerCase()}`}
+              role="listitem"
+              title={`${pair.a.hex} with ${pair.b.hex} · ${pair.ratio.toFixed(2)}:1 · WCAG ${pair.badge}`}
+              aria-label={`${pair.a.hex} and ${pair.b.hex} contrast ${pair.ratio.toFixed(2)} to 1, ${pair.badge}`}
+            >
+              <span className="contrast-dot" style={{ background: pair.a.hex }} aria-hidden="true" />
+              <span className="contrast-dot" style={{ background: pair.b.hex }} aria-hidden="true" />
+              <span className="contrast-ratio mono">{pair.ratio.toFixed(2)}:1</span>
+              <span className="contrast-badge mono">{pair.badge}</span>
+            </span>
+          ))}
         </div>
       ) : null}
 
