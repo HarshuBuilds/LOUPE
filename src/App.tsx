@@ -279,6 +279,11 @@ export default function App() {
 
   const moveSplitPos = useCallback((pos: number) => setSplitPos(clampSplitPosition(pos)), [])
 
+  const toggleTheme = useCallback(() => {
+    sound.click()
+    setTheme((prev) => (prev === 'darkroom' ? 'daylight' : 'darkroom'))
+  }, [])
+
   const toggleSplitWipe = useCallback(() => {
     const next = !splitWipe
     setSplitWipe(next)
@@ -382,6 +387,12 @@ export default function App() {
         return
       }
 
+      if (event.key.toLowerCase() === 't') {
+        event.preventDefault()
+        toggleTheme()
+        return
+      }
+
       if (event.key.toLowerCase() === 'v') {
         event.preventDefault()
         toggleSplitWipe()
@@ -398,7 +409,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleTheme])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
@@ -538,10 +549,7 @@ export default function App() {
         audioOn={audioOn}
         shareUrl={shareUrl}
         scanning={scanning}
-        onTheme={() => {
-          sound.click()
-          setTheme((prev) => (prev === 'darkroom' ? 'daylight' : 'darkroom'))
-        }}
+        onTheme={toggleTheme}
         onAudio={() => {
           setAudioOn((prev) => !prev)
           sound.click()

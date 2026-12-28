@@ -116,8 +116,9 @@ export default function TopTelemetryBar({
           type="button"
           className="switch"
           aria-pressed={theme === 'daylight'}
+          aria-keyshortcuts="T"
           onClick={onTheme}
-          title="Toggle daylight studio backlight"
+          title="Toggle daylight studio backlight · shortcut T"
         >
           <span className="switch-track" aria-hidden="true">
             <span className="switch-knob" />

@@ -10,6 +10,8 @@ const ROWS: Array<[string, string]> = [
   ['A / B / C / D', 'Mount or remove a lens'],
   ['P', 'Pin the active lens reading to the pinboard'],
   ['R', 'Clear all mounted lenses'],
+  ['T', 'Toggle darkroom / daylight theme'],
+  ['V', 'Toggle split-wipe comparison of original and optics'],
   ['[ / ]', 'Previous / next slide'],
   ['[ / ] (lens focused)', 'Rotate the bezel'],
   ['↑ ↓ ← →', 'Nudge the active lens, clamped to the plate'],
