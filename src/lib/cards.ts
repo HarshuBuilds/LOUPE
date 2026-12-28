@@ -491,7 +491,8 @@ function parseStoredPin(value: unknown): StoredPin | null {
   if (kind !== 'swatch' && kind !== 'report') return null
   if (typeof title !== 'string' || typeof subtitle !== 'string') return null
   if (typeof createdAt !== 'number' || !Number.isFinite(createdAt)) return null
-  if (typeof png !== 'string' || !png.startsWith('data:image/png;base64,')) return null
+  // Imported JSON-bundle cards have no raster preview and persist with png ''.
+  if (typeof png !== 'string' || (png !== '' && !png.startsWith('data:image/png;base64,'))) return null
   if (typeof css !== 'string') return null
   if (!isRecord(json)) return null
   const stored: StoredPin = { id, kind, title, subtitle, createdAt, png, css, json }

@@ -518,6 +518,21 @@ export default function App() {
 
   const dismissUndo = useCallback(() => setClearedPins(null), [])
 
+  const importPins = useCallback((incoming: PinCard[]) => {
+    if (!incoming.length) return
+    setClearedPins(null)
+    setPins((prev) => {
+      const seen = new Set(prev.map((pin) => pin.id))
+      const fresh = incoming.filter((pin) => {
+        if (seen.has(pin.id)) return false
+        seen.add(pin.id)
+        return true
+      })
+      return [...prev, ...fresh].slice(0, 20)
+    })
+    sound.shutter()
+  }, [])
+
   const selectSlide = useCallback(
     (id: string) => {
       if (id === activeId) return
@@ -626,6 +641,7 @@ export default function App() {
           onDismissUndo={dismissUndo}
           onCopy={showNotice}
           onExportAll={exportAllPins}
+          onImport={importPins}
         />
       </ErrorBoundary>
 

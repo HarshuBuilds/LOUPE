@@ -1,7 +1,8 @@
-import { memo, useEffect, useMemo, useState } from 'react'
+import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { PinCard } from '../lib/types'
 import { copyText, downloadBlob, downloadPinPng } from '../lib/cards'
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
+import { importPinboardBundle } from '../lib/pinboardImport'
 import {
   PIN_FILTERS,
   filterPins,
@@ -17,6 +18,7 @@ interface Props {
   onUndo?: () => void
   onDismissUndo?: () => void
   onExportAll: () => void
+  onImport: (pins: PinCard[]) => void
   onCopy: (message: string) => void
 }
 
@@ -33,7 +35,19 @@ const PinCardItem = memo(function PinCardItem({ pin, onRemove, onCopy }: PinCard
       aria-label={`${pin.kind === 'swatch' ? 'Swatch' : 'Report'} card: ${pin.title}`}
     >
       <div className="pin-tape" aria-hidden="true" />
-      <img className="pin-image" src={pin.png} alt={`${pin.title} card preview`} />
+      {pin.png ? (
+        <img className="pin-image" src={pin.png} alt={`${pin.title} card preview`} />
+      ) : (
+        <div
+          className="pin-image pin-image--placeholder"
+          role="img"
+          aria-label={`${pin.title} metadata card, no raster preview`}
+        >
+          <span className="engraved">{pin.kind === 'swatch' ? 'SWATCH CARD' : 'REPORT CARD'}</span>
+          <span className="mono">{pin.title}</span>
+          <span className="engraved">IMPORTED · NO PREVIEW</span>
+        </div>
+      )}
       <div className="pin-head">
         <span className={`pin-kind ${pin.kind === 'swatch' ? 'is-swatch' : 'is-report'}`}>
           {pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'}
@@ -55,6 +69,8 @@ const PinCardItem = memo(function PinCardItem({ pin, onRemove, onCopy }: PinCard
           type="button"
           className="pin-action"
           aria-label={`Download ${pin.title} as PNG`}
+          disabled={!pin.png}
+          title={pin.png ? 'Download card PNG' : 'Imported card has no raster preview'}
           onClick={() => downloadPinPng(pin)}
         >
           PNG
@@ -94,11 +110,14 @@ export default function Pinboard({
   onUndo,
   onDismissUndo,
   onExportAll,
+  onImport,
   onCopy,
 }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [filter, setFilter] = useState<PinFilter>('all')
   const [query, setQuery] = useState('')
+  const [importNote, setImportNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
+  const importInputRef = useRef<HTMLInputElement | null>(null)
 
   // The clear control guards against a mis-click: a first press arms it and the
   // second clears the board. Leaving it alone disarms it again.
@@ -111,6 +130,12 @@ export default function Pinboard({
   useEffect(() => {
     setConfirming(false)
   }, [pins.length])
+
+  useEffect(() => {
+    if (!importNote) return
+    const timer = window.setTimeout(() => setImportNote(null), 7000)
+    return () => window.clearTimeout(timer)
+  }, [importNote])
 
   useEffect(() => {
     if (pins.length > 0) return
@@ -134,6 +159,35 @@ export default function Pinboard({
   const copyConsolidatedCss = () => {
     const css = buildConsolidatedCss(pins)
     void copyText(css).then((ok) => onCopy(ok ? 'CONSOLIDATED CSS COPIED' : 'CLIPBOARD BLOCKED'))
+  }
+
+  const importBundleFile = async (file: File) => {
+    let raw: string
+    try {
+      raw = await file.text()
+    } catch {
+      setImportNote({ tone: 'error', text: 'IMPORT FAILED · FILE COULD NOT BE READ' })
+      return
+    }
+    const result = importPinboardBundle(raw, pins)
+    if (!result.ok) {
+      setImportNote({ tone: 'error', text: `IMPORT FAILED · ${result.error ?? 'INVALID BUNDLE'}` })
+      return
+    }
+    if (result.pins.length > 0) onImport(result.pins)
+    const parts: string[] = []
+    if (result.pins.length > 0) {
+      parts.push(`IMPORTED ${result.pins.length} ${result.pins.length === 1 ? 'CARD' : 'CARDS'}`)
+    } else {
+      parts.push('NO NEW CARDS IMPORTED')
+    }
+    if (result.duplicates > 0) {
+      parts.push(`${result.duplicates} DUPLICATE${result.duplicates === 1 ? '' : 'S'} SKIPPED`)
+    }
+    if (result.skipped > 0) {
+      parts.push(`${result.skipped} INVALID ${result.skipped === 1 ? 'ENTRY' : 'ENTRIES'} SKIPPED`)
+    }
+    setImportNote({ tone: result.pins.length > 0 ? 'ok' : 'error', text: parts.join(' · ') })
   }
 
   return (
@@ -191,6 +245,16 @@ export default function Pinboard({
               )
             })}
           </div>
+        </div>
+      ) : null}
+
+      {importNote ? (
+        <div
+          className={`pin-import-note mono ${importNote.tone === 'error' ? 'is-error' : 'is-ok'}`}
+          role="status"
+          aria-live="polite"
+        >
+          {importNote.text}
         </div>
       ) : null}
 
@@ -257,28 +321,39 @@ export default function Pinboard({
       </div>
 
       <footer className="pinboard-foot">
-        {pins.length > 0 ? (
-          <div className="pin-bulk">
-            <button
-              type="button"
-              className="pin-bulk-btn mono"
-              onClick={exportJsonBundle}
-              aria-label={`Export all pinned cards as one JSON bundle (${pins.length})`}
-              title="Download all pinned cards as one structured JSON bundle"
-            >
-              EXPORT JSON
-            </button>
-            <button
-              type="button"
-              className="pin-bulk-btn mono"
-              onClick={copyConsolidatedCss}
-              aria-label={`Copy consolidated CSS custom properties for ${cardCount}`}
-              title="Copy one :root CSS custom-property block for every pinned card"
-            >
-              COPY ALL CSS
-            </button>
-          </div>
-        ) : null}
+        <div className="pin-bulk">
+          {pins.length > 0 ? (
+            <>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
+                onClick={exportJsonBundle}
+                aria-label={`Export all pinned cards as one JSON bundle (${pins.length})`}
+                title="Download all pinned cards as one structured JSON bundle"
+              >
+                EXPORT JSON
+              </button>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
+                onClick={copyConsolidatedCss}
+                aria-label={`Copy consolidated CSS custom properties for ${cardCount}`}
+                title="Copy one :root CSS custom-property block for every pinned card"
+              >
+                COPY ALL CSS
+              </button>
+            </>
+          ) : null}
+          <button
+            type="button"
+            className="pin-bulk-btn mono"
+            onClick={() => importInputRef.current?.click()}
+            aria-label="Import pinboard cards from a LOUPE JSON bundle"
+            title="Reload a previously exported LOUPE JSON bundle"
+          >
+            IMPORT JSON
+          </button>
+        </div>
         {pins.length > 0 ? (
           <button
             type="button"
@@ -310,6 +385,17 @@ export default function Pinboard({
         >
           EXPORT ALL ZIP
         </button>
+        <input
+          ref={importInputRef}
+          type="file"
+          accept="application/json,.json"
+          hidden
+          onChange={(event) => {
+            const file = event.target.files?.[0]
+            if (file) void importBundleFile(file)
+            event.target.value = ''
+          }}
+        />
       </footer>
     </aside>
   )
