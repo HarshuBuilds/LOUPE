@@ -124,6 +124,7 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [splitWipe, setSplitWipe] = useState(false)
   const [splitPos, setSplitPos] = useState(SPLIT_DEFAULT)
+  const [elaTimings, setElaTimings] = useState<Record<string, number>>({})
 
   const studioRef = useRef<HTMLDivElement | null>(null)
   const uploadInputRef = useRef<HTMLInputElement | null>(null)
@@ -278,6 +279,10 @@ export default function App() {
   }, [lenses.length, showNotice])
 
   const moveSplitPos = useCallback((pos: number) => setSplitPos(clampSplitPosition(pos)), [])
+
+  const recordElaTiming = useCallback((specimenId: string, ms: number) => {
+    setElaTimings((prev) => (prev[specimenId] === ms ? prev : { ...prev, [specimenId]: ms }))
+  }, [])
 
   const toggleTheme = useCallback(() => {
     sound.click()
@@ -572,6 +577,7 @@ export default function App() {
         onUpload={() => uploadInputRef.current?.click()}
         onHelp={() => setHelpOpen(true)}
         onNotice={showNotice}
+        elaMs={active ? elaTimings[active.id] ?? null : null}
       />
 
       <SlideTray
@@ -601,6 +607,7 @@ export default function App() {
             splitWipe={splitWipe}
             splitPos={splitPos}
             onSplitPos={moveSplitPos}
+            onElaTiming={recordElaTiming}
             onLensMove={moveLens}
             onLensParam={patchLens}
             onLensActivate={promoteLens}

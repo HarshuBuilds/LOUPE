@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { Specimen, ThemeName } from '../lib/types'
 import { copyText, formatBytes } from '../lib/cards'
+import { buildLabTelemetry } from '../lib/telemetry'
 
 interface Props {
   specimen: Specimen | null
@@ -13,6 +14,8 @@ interface Props {
   onHelp: () => void
   onNotice: (message: string) => void
   scanning: boolean
+  /** Last ELA pass time for the active specimen, in milliseconds. */
+  elaMs: number | null
 }
 
 export default function TopTelemetryBar({
@@ -26,6 +29,7 @@ export default function TopTelemetryBar({
   onHelp,
   onNotice,
   scanning,
+  elaMs,
 }: Props) {
   const [linkFeedback, setLinkFeedback] = useState<'copied' | 'failed' | null>(null)
   const feedbackTimer = useRef<number | null>(null)
@@ -55,6 +59,16 @@ export default function TopTelemetryBar({
         .map((entry) => entry.value)
         .join(' · ')
     : '—'
+  const telemetry = specimen
+    ? buildLabTelemetry({
+        nativeWidth: specimen.nativeWidth,
+        nativeHeight: specimen.nativeHeight,
+        workingWidth: specimen.w,
+        workingHeight: specimen.h,
+        decodeMs: specimen.decodeMs,
+        elaMs,
+      })
+    : null
 
   return (
     <header className="topbar">
@@ -74,9 +88,7 @@ export default function TopTelemetryBar({
             <span className="meta-sep" aria-hidden="true" />
             <span className="meta-item">
               <span className="meta-key">DIMENSIONS</span>
-              <span className="meta-value mono">
-                {specimen.nativeWidth}×{specimen.nativeHeight}
-              </span>
+              <span className="meta-value mono">{telemetry?.dimensions ?? '—'}</span>
             </span>
             <span className="meta-sep" aria-hidden="true" />
             <span className="meta-item">
@@ -87,6 +99,11 @@ export default function TopTelemetryBar({
             <span className="meta-item">
               <span className="meta-key">BIT DEPTH</span>
               <span className="meta-value mono">8-BIT</span>
+            </span>
+            <span className="meta-sep" aria-hidden="true" />
+            <span className="meta-item">
+              <span className="meta-key">PROCESSING</span>
+              <span className="meta-value mono">{telemetry?.processing ?? '—'}</span>
             </span>
             <span className="meta-sep" aria-hidden="true" />
             <span className="meta-item meta-item--wide">

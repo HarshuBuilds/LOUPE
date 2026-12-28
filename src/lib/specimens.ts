@@ -62,6 +62,7 @@ interface Prepared {
   h: number
   nativeWidth: number
   nativeHeight: number
+  decodeMs: number
   lum: Uint8Array
   chromaSeed: { x: number; y: number }
   exif: ExifSummary
@@ -96,11 +97,14 @@ async function decodeBitmap(
   }
 }
 
+const clock = () => (typeof performance !== 'undefined' ? performance.now() : Date.now())
+
 async function prepare(
   buffer: ArrayBuffer,
   type: string,
   options?: LoadOptions,
 ): Promise<Prepared> {
+  const startedAt = clock()
   const bytes = buffer.byteLength
   const source = new Blob([buffer], { type })
   const token: RequestToken | undefined = options?.isStale
@@ -121,6 +125,7 @@ async function prepare(
         // The file's own dimensions read better than the resized bitmap's.
         nativeWidth: decoded.fileWidth || decoded.nativeWidth,
         nativeHeight: decoded.fileHeight || decoded.nativeHeight,
+        decodeMs: Math.max(0, clock() - startedAt),
         lum: decoded.lum,
         chromaSeed: decoded.chromaSeed,
         exif: decoded.exif,
@@ -158,6 +163,7 @@ async function prepare(
       // Without a header the resized bitmap is the best size we have.
       nativeWidth: header?.width ?? bitmap.width,
       nativeHeight: header?.height ?? bitmap.height,
+      decodeMs: Math.max(0, clock() - startedAt),
       lum: buildLuminance(canvas),
       chromaSeed: findChromaSeed(canvas, w, h, Math.round(Math.min(w, h) * 0.15)),
       exif,
@@ -193,6 +199,7 @@ async function assemble(input: AssembleInput): Promise<Specimen> {
     bytes: prepared.bytes,
     nativeWidth: prepared.nativeWidth,
     nativeHeight: prepared.nativeHeight,
+    decodeMs: prepared.decodeMs,
     w: prepared.w,
     h: prepared.h,
     work: prepared.canvas,

@@ -86,6 +86,8 @@ export interface Specimen {
   source?: Blob
   nativeWidth: number
   nativeHeight: number
+  /** Milliseconds spent decoding and preparing the working canvas. */
+  decodeMs?: number
   w: number
   h: number
   work: HTMLCanvasElement

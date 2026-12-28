@@ -79,6 +79,7 @@ interface Props {
   splitWipe: boolean
   splitPos: number
   onSplitPos: (pos: number) => void
+  onElaTiming: (specimenId: string, ms: number) => void
   onLensMove: (id: string, nx: number, ny: number) => void
   onLensParam: (id: string, patch: Partial<LensState>) => void
   onLensActivate: (id: string) => void
@@ -137,6 +138,7 @@ export default function LightTable({
   splitWipe,
   splitPos,
   onSplitPos,
+  onElaTiming,
   onLensMove,
   onLensParam,
   onLensActivate,
@@ -249,8 +251,11 @@ export default function LightTable({
     setBuilding(true)
     ;(async () => {
       try {
+        const startedAt = performance.now()
         const ela = await buildElaLayer(specimen.work, elaQuality, { isStale })
+        const elapsed = Math.max(0, performance.now() - startedAt)
         if (isStale()) return
+        onElaTiming(specimen.id, elapsed)
         const samples: number[] = []
         for (let i = 0; i < ela.raw.length; i += 3 * 41) samples.push(ela.raw[i])
         samples.sort((a, b) => a - b)
@@ -275,7 +280,7 @@ export default function LightTable({
     return () => {
       cancelled = true
     }
-  }, [specimen, needsEla, needsSobel, elaQuality, sobelThreshold, onNotice])
+  }, [specimen, needsEla, needsSobel, elaQuality, sobelThreshold, onNotice, onElaTiming])
 
   /* ------------------------------------------------------------ nudge --- */
   // Arrow keys nudge the selected lens for the whole table, clamped to the
