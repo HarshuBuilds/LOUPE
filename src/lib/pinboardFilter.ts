@@ -33,9 +33,41 @@ export function pinMatchesFilter(pin: PinCard, filter: PinFilter): boolean {
   return filter === 'all' || pinLensType(pin) === filter
 }
 
-export function filterPins(pins: readonly PinCard[], filter: PinFilter): PinCard[] {
-  if (filter === 'all') return [...pins]
-  return pins.filter((pin) => pinMatchesFilter(pin, filter))
+function collectText(value: unknown, out: string[], depth = 0): void {
+  if (depth > 6) return
+  if (typeof value === 'string') {
+    out.push(value)
+    return
+  }
+  if (Array.isArray(value)) {
+    for (const item of value) collectText(item, out, depth + 1)
+    return
+  }
+  if (value && typeof value === 'object') {
+    for (const item of Object.values(value)) collectText(item, out, depth + 1)
+  }
+}
+
+/** Flattened, lower-cased haystack: labels plus every string in the card JSON. */
+export function pinSearchText(pin: PinCard): string {
+  const parts: string[] = [pin.title, pin.subtitle, pin.css]
+  collectText(pin.json, parts)
+  return parts.join(' ').toLowerCase()
+}
+
+export function pinMatchesQuery(pin: PinCard, query: string): boolean {
+  const terms = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
+  if (!terms.length) return true
+  const haystack = pinSearchText(pin)
+  return terms.every((term) => haystack.includes(term))
+}
+
+export function filterPins(
+  pins: readonly PinCard[],
+  filter: PinFilter,
+  query = '',
+): PinCard[] {
+  return pins.filter((pin) => pinMatchesFilter(pin, filter) && pinMatchesQuery(pin, query))
 }
 
 export function pinFilterCounts(pins: readonly PinCard[]): Record<PinFilter, number> {

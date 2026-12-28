@@ -98,6 +98,7 @@ export default function Pinboard({
 }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [filter, setFilter] = useState<PinFilter>('all')
+  const [query, setQuery] = useState('')
 
   // The clear control guards against a mis-click: a first press arms it and the
   // second clears the board. Leaving it alone disarms it again.
@@ -112,12 +113,15 @@ export default function Pinboard({
   }, [pins.length])
 
   useEffect(() => {
-    if (pins.length === 0 && filter !== 'all') setFilter('all')
-  }, [pins.length, filter])
+    if (pins.length > 0) return
+    if (filter !== 'all') setFilter('all')
+    if (query) setQuery('')
+  }, [pins.length, filter, query])
 
   const counts = useMemo(() => pinFilterCounts(pins), [pins])
-  const visiblePins = useMemo(() => filterPins(pins, filter), [pins, filter])
+  const visiblePins = useMemo(() => filterPins(pins, filter, query), [pins, filter, query])
   const filterLabel = PIN_FILTERS.find((option) => option.id === filter)?.label ?? 'FILTERED'
+  const normalizedQuery = query.trim()
   const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
 
   const exportJsonBundle = () => {
@@ -146,22 +150,47 @@ export default function Pinboard({
       </header>
 
       {pins.length > 0 ? (
-        <div className="pin-filters" role="group" aria-label="Filter pinned cards by lens type">
-          {PIN_FILTERS.map((option) => {
-            const active = filter === option.id
-            return (
+        <div className="pin-controls">
+          <div className="pin-search" role="search">
+            <input
+              type="search"
+              className="pin-search-input mono"
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="SEARCH PINS"
+              aria-label="Search pinned cards by specimen name, verdict, or hex text"
+              spellCheck={false}
+              autoComplete="off"
+            />
+            {query ? (
               <button
-                key={option.id}
                 type="button"
-                className={`pin-filter-chip mono${active ? ' is-on' : ''}`}
-                aria-label={`Show ${option.label.toLowerCase()} cards (${counts[option.id]})`}
-                aria-pressed={active}
-                onClick={() => setFilter(option.id)}
+                className="pin-search-clear mono"
+                onClick={() => setQuery('')}
+                aria-label="Clear pinboard search"
+                title="Clear search"
               >
-                {option.label}
+                ×
               </button>
-            )
-          })}
+            ) : null}
+          </div>
+          <div className="pin-filters" role="group" aria-label="Filter pinned cards by lens type">
+            {PIN_FILTERS.map((option) => {
+              const active = filter === option.id
+              return (
+                <button
+                  key={option.id}
+                  type="button"
+                  className={`pin-filter-chip mono${active ? ' is-on' : ''}`}
+                  aria-label={`Show ${option.label.toLowerCase()} cards (${counts[option.id]})`}
+                  aria-pressed={active}
+                  onClick={() => setFilter(option.id)}
+                >
+                  {option.label}
+                </button>
+              )
+            })}
+          </div>
         </div>
       ) : null}
 
@@ -203,6 +232,14 @@ export default function Pinboard({
                 <p className="engraved">NO EJECTED PLATES</p>
                 <p className="mono">
                   SNAP SWATCH or EJECT REPORT from a lens to pin an output here.
+                </p>
+              </>
+            ) : normalizedQuery ? (
+              <>
+                <p className="engraved">NO MATCHING PLATES</p>
+                <p className="mono">
+                  NO PINNED CARD MATCHES "{normalizedQuery.toUpperCase()}". CLEAR THE SEARCH OR
+                  PICK ANOTHER LENS FILTER.
                 </p>
               </>
             ) : (

@@ -2022,12 +2022,63 @@ html[data-theme='daylight'] .dock-hint {
   border-color: var(--border-hi);
 }
 
+.pin-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
 .pin-filters {
   display: flex;
   flex-wrap: wrap;
   gap: 3px;
-  padding-top: 8px;
-  border-top: 1px solid var(--border);
+}
+
+.pin-search {
+  display: flex;
+  gap: 3px;
+}
+
+.pin-search-input {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.pin-search-input::placeholder {
+  color: var(--muted);
+  opacity: 0.85;
+}
+
+.pin-search-input::-webkit-search-cancel-button {
+  display: none;
+}
+
+.pin-search-clear {
+  flex: none;
+  width: 24px;
+  padding: 0;
+  font-size: 12px;
+  line-height: 1;
+  color: var(--muted);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.pin-search-clear:hover {
+  color: var(--accent);
+  border-color: rgba(255, 79, 0, 0.6);
 }
 
 .pin-filter-chip {
