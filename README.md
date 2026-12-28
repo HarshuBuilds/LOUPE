@@ -18,8 +18,10 @@ is a React + TypeScript + Vite single-page site.
   together with a one-click undo. Filter pinned cards with the `ALL` / `ELA` /
   `CHROMATIC` / `DITHER` / `EXIF` lens-type chips when cards are present. Copy a
   card's CSS, export all cards as a ZIP, download all cards as one structured
-  JSON bundle, or copy one consolidated `:root` CSS custom-property block for
-  every pinned card.
+  JSON bundle, import a previously exported LOUPE JSON bundle back onto the
+  board, or copy one consolidated `:root` CSS custom-property block for every
+  pinned card. Search pinned cards by specimen name, verdict, hex or note text
+  alongside the lens-type chips.
 - The active specimen and theme are kept in the URL hash, so reloading the page
   or opening a shared link restores the same view. The top bar `Copy link`
   button copies the current deep-link URL with brief inline `Link copied`
@@ -33,13 +35,22 @@ is a React + TypeScript + Vite single-page site.
 - `SNAPSHOT PNG` in the light table downloads the photograph together with the
   active lenses as one PNG, named after the specimen. If the canvas is not
   ready or cannot be encoded, a status notice reports the failure.
+- Press `V` or use the `SPLIT` dock toggle to open split-wipe comparison mode.
+  The original photograph stays on the left of the divider and the active
+  optical overlay is clipped to the right. Drag the divider with a pointer or
+  focus it and use the arrow keys, `Home` and `End` to compare the two sides.
+- The top bar shows a compact lab telemetry readout with the source → working
+  canvas dimensions in `px` and the last decode / ELA processing time in `ms`.
+- Printing uses a dedicated print stylesheet: dock, tray, header, stage and
+  card action buttons are hidden, and pinned report and swatch cards print as a
+  clean two-column sheet with page-break-safe cards.
 
 ## The four lenses
 
 | Key | Lens | What it does |
 | --- | --- | --- |
 | A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a 50–98 slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. Choosing another quality recomputes the ELA layer cleanly. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
-| B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. Each palette swatch copies its HEX value in one click, and the adjacent `OK` button copies its OKLCH value, with inline copied feedback and accessible `aria-label`s. |
+| B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. Inside the glass, a compact pairwise WCAG contrast matrix lists the strongest colour pairs with their ratio and an `AAA` / `AA` / `Fail` badge. Each palette swatch copies its HEX value in one click, and the adjacent `OK` button copies its OKLCH value, with inline copied feedback and accessible `aria-label`s. |
 | C | DITHER | Dither stamp. Renders the region with a chosen algorithm (Bayer or Atkinson) and tone/level preset (shadow, mid, highlight), with an adjustable threshold and dot scale, and exports it. Algorithm and tone preset controls sit in the lens chrome as labelled buttons with `aria-pressed` state and a live `ALGORITHM · THR` readout; the wheel still scrubs the threshold and Alt + wheel changes dot scale. |
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, with Soft / Standard / Crisp edge-threshold presets (`96` / `128` / `160`) in the lens chrome, `aria-pressed` state and a live `X-RAY · PRESET · THR` readout. Mounting it also opens the metadata summary inspector, and its action exports a metadata scrub at native resolution. |
 
@@ -83,10 +94,22 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   `css` and `json` per card). `COPY ALL CSS` copies one consolidated `:root`
   custom-property block that merges each card's declarations in pin order with
   a comment per card; duplicate variable names keep source order.
+- `IMPORT JSON` reloads a previously exported `loupe.pinboard.v1` bundle. The
+  bundle schema, kind, export timestamp, card count and every card entry are
+  validated strictly; malformed JSON or a wrong schema is rejected with an
+  inline error notice. Duplicate card IDs are skipped (both repeats inside the
+  bundle and cards already on the board), corrupt entries are dropped, and the
+  board shows an inline imported / skipped count. Imported cards keep their CSS
+  and JSON data, persist across reloads, and show a metadata placeholder because
+  exported bundles do not carry PNG previews. Import validation lives in
+  `src/lib/pinboardImport.ts`.
 - When cards exist, lens-type filter chips (`ALL` / `ELA` / `CHROMATIC` / `DITHER` /
-  `EXIF`) show only matching cards and keep the original board order. When a
-  filter has no cards, the board shows an empty-filter message until `ALL` is
-  selected. Filtering is backed by pure helpers in `src/lib/pinboardFilter.ts`.
+  `EXIF`) show only matching cards and keep the original board order. A search
+  input sits beside the chips and filters by specimen name, verdict, hex values
+  and note text; its clear button empties the query. The search and lens-type
+  filter combine, and when nothing matches the board shows a clear
+  empty-results message. Filtering and search are backed by pure helpers in
+  `src/lib/pinboardFilter.ts`.
 - Cards restored from storage still download as PNG and copy CSS/JSON.
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region
@@ -122,6 +145,8 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | `A` / `B` / `C` / `D` | Mount or remove a lens |
 | `P` | Pin the active lens reading to the pinboard |
 | `R` | Clear all mounted lenses |
+| `T` | Toggle darkroom / daylight theme |
+| `V` | Toggle split-wipe comparison of original and optics |
 | `[` / `]` | Previous / next slide |
 | `[` / `]` (lens focused) | Rotate the bezel |
 | `↑` `↓` `←` `→` | Nudge the active lens, clamped to the plate |
@@ -144,7 +169,9 @@ modal dialog such as the shortcut sheet is open. When a lens is focused, `[`
 and `]` rotate that lens's bezel instead of changing slides. `P` pins the active
 selected lens reading directly to the pinboard (Chromatic swatch or ELA report)
 and is ignored in inputs and open dialogs. `R` or the subtle `CLEAR` dock action
-removes every mounted lens from the current slide.
+removes every mounted lens from the current slide. `T` toggles between the
+darkroom and daylight themes, and `V` toggles split-wipe comparison mode; both
+shortcuts are ignored in inputs and while a modal dialog is open.
 
 ## URL hash deep-linking
 
@@ -162,9 +189,11 @@ access is blocked.
 ## Themes and contrast
 
 Theme colours live in `src/styles/tokens.css` for the `darkroom` and `daylight`
-themes. Key foreground/background token pairs are checked against WCAG AA
-contrast ratios with the LOUPE contrast helper in `tests/themeTokens.test.ts`
-as part of `npm test`.
+themes. Press `T` or use the header theme switch to toggle between them. Key
+foreground/background token pairs are checked against WCAG AA contrast ratios
+with the LOUPE contrast helper in `tests/themeTokens.test.ts` as part of
+`npm test`. `src/lib/contrastMatrix.ts` builds the pairwise contrast matrix used
+by the Chromatic harvester badges.
 
 ## Scripts
 
@@ -182,12 +211,13 @@ npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 125 unit tests with `node --test` across image size parsing,
+`npm test` runs 153 unit tests with `node --test` across image size parsing,
 compound geometry, optics core maths, upload storage, report JSON, theme token
-contrast, metadata, request guards, pinboard bulk exports, URL hash parsing,
-ELA quality clamping, lens nudge clamping, Sobel threshold/preset helpers,
-HEX/OKLCH swatch copy formatting, pinboard lens-type filters and upload/drop
-validation.
+contrast, metadata, request guards, pinboard bulk exports, pinboard JSON bundle
+import validation, pinboard search and lens-type filters, split-wipe clamping,
+pairwise WCAG contrast matrix badges, lab telemetry formatting, URL hash
+parsing, ELA quality clamping, lens nudge clamping, Sobel threshold/preset
+helpers, HEX/OKLCH swatch copy formatting and upload/drop validation.
 
 GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
 for every push to `main` and every pull request.
