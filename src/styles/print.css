@@ -1,0 +1,110 @@
+/* Print layout: hide the instrument chrome and print pinned cards as a clean
+   two-column sheet of swatch and report plates. */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  #root,
+  .studio {
+    height: auto;
+    min-height: 0;
+    width: auto;
+    overflow: visible;
+    background: #ffffff;
+    color: #14161a;
+  }
+
+  .studio {
+    display: block;
+  }
+
+  .topbar,
+  .tray,
+  .stage,
+  .dock,
+  .notice,
+  .sheet-backdrop,
+  .sr-only,
+  .pin-controls,
+  .pinboard-undo,
+  .pin-import-note,
+  .pinboard-foot,
+  .pin-actions,
+  .pin-remove,
+  .pin-tape {
+    display: none !important;
+  }
+
+  .pinboard {
+    display: block;
+    max-height: none;
+    padding: 0;
+    color: #14161a;
+    background: #ffffff;
+    border: 0;
+    box-shadow: none;
+  }
+
+  .pinboard-head {
+    display: flex;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid #c4c0b6;
+  }
+
+  .pinboard-head .engraved,
+  .pinboard-count {
+    color: #5f5b53;
+  }
+
+  .pinboard-list {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8mm;
+    padding: 0;
+    overflow: visible;
+  }
+
+  .pin {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    padding: 6px;
+    color: #14161a;
+    background: #ffffff;
+    border: 1px solid #c4c0b6;
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  .pin-image {
+    width: 100%;
+    max-height: none;
+    border: 1px solid #d5d0c5;
+    border-radius: 0;
+    box-shadow: none;
+    break-inside: avoid;
+  }
+
+  .pin-head {
+    margin-top: 4px;
+  }
+
+  .pin-kind {
+    color: #14161a;
+    background: #e6e2d8;
+    border: 1px solid #c4c0b6;
+  }
+
+  .pin-title,
+  .pin-sub {
+    color: #14161a;
+  }
+
+  .pinboard-empty {
+    color: #5f5b53;
+    border-color: #c4c0b6;
+  }
+}

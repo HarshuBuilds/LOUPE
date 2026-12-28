@@ -414,7 +414,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleTheme])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleTheme, toggleLens])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
