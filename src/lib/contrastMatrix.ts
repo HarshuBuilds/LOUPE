@@ -1,4 +1,4 @@
-import { contrastRatio, wcagGrade } from './opticsCore'
+import { contrastRatio, wcagGrade } from './opticsCore.ts'
 
 /**
  * Pure pairwise WCAG contrast helpers. Uses LOUPE's shared contrast maths so
