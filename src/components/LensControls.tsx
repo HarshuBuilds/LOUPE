@@ -9,7 +9,9 @@ import {
   ditherToneOf,
 } from '../lib/layers'
 import { SOBEL_PRESETS, sobelPresetLabel } from '../lib/sobelPresets'
-import type { DitherMode } from '../lib/types'
+import { LENS_PRESETS } from '../lib/lensPresets'
+import type { LensPreset, LensPresetId } from '../lib/lensPresets'
+import type { DitherMode, LensType } from '../lib/types'
 
 interface Props {
   lensId: string
@@ -25,6 +27,8 @@ interface Props {
   ditherMode?: DitherMode
   threshold?: number
   sobelThreshold?: number
+  lensType?: LensType
+  activePreset?: LensPresetId | null
   onAction: () => void
   onClose: () => void
   onGain?: (delta: number) => void
@@ -33,6 +37,7 @@ interface Props {
   onDitherMode?: (mode: DitherMode) => void
   onDitherTone?: (threshold: number) => void
   onSobelThreshold?: (threshold: number) => void
+  onPreset?: (preset: LensPreset) => void
 }
 
 const MIN_GAIN = 10
@@ -69,6 +74,8 @@ export default function LensControls({
   ditherMode,
   threshold,
   sobelThreshold,
+  lensType,
+  activePreset,
   onAction,
   onClose,
   onGain,
@@ -77,6 +84,7 @@ export default function LensControls({
   onDitherMode,
   onDitherTone,
   onSobelThreshold,
+  onPreset,
 }: Props) {
   const slot = (item: ChromeAnchor['item']) => anchors.find((anchor) => anchor.item === item)
   const readoutSlot = slot('readout')
@@ -86,6 +94,30 @@ export default function LensControls({
   const apertureSlot = slot('aperture')
   const modeSlot = slot('mode')
   const qualitySlot = slot('quality')
+  const presetGroup =
+    lensType && lensType !== 'chroma' && onPreset ? (
+      <div className="lens-presets" role="group" aria-label="Optical lens presets">
+        {LENS_PRESETS.map((preset) => {
+          const active = activePreset === preset.id
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              className={`lens-preset-btn mono${active ? ' is-on' : ''}`}
+              aria-label={`Apply ${preset.label} lens preset`}
+              aria-pressed={active}
+              title={preset.hint}
+              onClick={(event) => {
+                event.stopPropagation()
+                onPreset(preset)
+              }}
+            >
+              {preset.label}
+            </button>
+          )
+        })}
+      </div>
+    ) : null
 
   return (
     <>
@@ -199,6 +231,7 @@ export default function LensControls({
           role="group"
           aria-label="ELA recompression quality"
         >
+          {presetGroup}
           <div className="lens-quality-presets">
             {ELA_QUALITY_PRESETS.map((preset) => (
               <button
@@ -263,6 +296,7 @@ export default function LensControls({
           role="group"
           aria-label="Sobel edge threshold"
         >
+          {presetGroup}
           <div className="lens-dither-row" role="group" aria-label="Edge threshold presets">
             {SOBEL_PRESETS.map((preset) => {
               const active = sobelThreshold === preset.threshold
@@ -297,6 +331,7 @@ export default function LensControls({
           role="group"
           aria-label="Dither controls"
         >
+          {presetGroup}
           <div className="lens-dither-row" role="group" aria-label="Dither algorithm">
             {DITHER_ALGORITHMS.map((algorithm) => (
               <button

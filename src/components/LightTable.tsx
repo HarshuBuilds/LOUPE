@@ -46,6 +46,7 @@ import {
   exportLightTableSnapshot,
   exportScrubbed,
 } from '../lib/cards'
+import { activePresetId, presetPatch } from '../lib/lensPresets'
 import { sound } from '../lib/soundEngine'
 import type {
   DitherOptions,
@@ -1239,6 +1240,17 @@ export default function LightTable({
                     ditherMode={lens.type === 'dither' ? lens.mode : undefined}
                     threshold={lens.type === 'dither' ? lens.threshold : undefined}
                     sobelThreshold={lens.type === 'sobel' ? lens.threshold : undefined}
+                    lensType={lens.type}
+                    activePreset={activePresetId(lens, lens.type)}
+                    onPreset={
+                      lens.type === 'chroma'
+                        ? undefined
+                        : (preset) => {
+                            sound.click()
+                            onLensParam(lens.id, presetPatch(preset, lens.type))
+                            onNotice(`PRESET APPLIED · ${preset.label.toUpperCase()}`)
+                          }
+                    }
                     onAction={() => handleAction(lens, 'primary')}
                     onClose={() => onLensClose(lens.id)}
                     onAperture={(delta) => onLensParam(lens.id, { radius: lens.radius + delta })}
