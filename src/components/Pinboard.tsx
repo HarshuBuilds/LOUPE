@@ -3,6 +3,7 @@ import type { PinCard } from '../lib/types'
 import { copyText, downloadBlob, downloadPinPng } from '../lib/cards'
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
 import { importPinboardBundle } from '../lib/pinboardImport'
+import { buildReportHtml } from '../lib/reportHtml'
 import {
   PIN_FILTERS,
   filterPins,
@@ -159,6 +160,13 @@ export default function Pinboard({
   const copyConsolidatedCss = () => {
     const css = buildConsolidatedCss(pins)
     void copyText(css).then((ok) => onCopy(ok ? 'CONSOLIDATED CSS COPIED' : 'CLIPBOARD BLOCKED'))
+  }
+
+  const exportHtmlReport = () => {
+    const html = buildReportHtml(pins)
+    const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
+    downloadBlob(blob, `loupe-pinboard-${new Date().toISOString().slice(0, 10)}.html`)
+    onCopy(`PINBOARD HTML REPORT EXPORTED · ${pins.length} ${pins.length === 1 ? 'CARD' : 'CARDS'}`)
   }
 
   const importBundleFile = async (file: File) => {
@@ -341,6 +349,15 @@ export default function Pinboard({
                 title="Copy one :root CSS custom-property block for every pinned card"
               >
                 COPY ALL CSS
+              </button>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
+                onClick={exportHtmlReport}
+                aria-label={`Export all pinned cards as a standalone HTML report (${pins.length})`}
+                title="Download a self-contained, print-friendly HTML report"
+              >
+                EXPORT HTML
               </button>
             </>
           ) : null}
