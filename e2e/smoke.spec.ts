@@ -8,6 +8,17 @@ async function openCleanSecondSlide(page: Page) {
   await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
 }
 
+async function pinSwatchAndReport(page: Page) {
+  await page.keyboard.press('b')
+  await page.locator('.lens-pill--action', { hasText: 'SWATCH' }).click()
+  await expect(page.locator('.pin')).toHaveCount(1)
+
+  await page.keyboard.press('a')
+  await expect(page.locator('.lens-pill--readout', { hasText: 'Δ' })).toContainText('%')
+  await page.locator('.lens-pill--action', { hasText: 'REPORT' }).click()
+  await expect(page.locator('.pin')).toHaveCount(2)
+}
+
 test('app loads the bundled slides and light table', async ({ page }) => {
   await page.goto('/')
   await expect(page.locator('.brand-name')).toHaveText('LOUPE')
@@ -226,4 +237,147 @@ test('URL hash deep-links the active specimen and theme and ignores invalid valu
   await page.goto('/#specimen=missing.jpg&theme=neon')
   await expect(page.locator('.slide.is-active .slide-name')).toHaveText('03-forensic-edit.jpg')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkroom')
+})
+
+test('V toggles split-wipe and T toggles the theme', async ({ page }) => {
+  await page.goto('/#specimen=02-color-study.jpg&theme=darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkroom')
+
+  await page.keyboard.press('v')
+  await expect(page.locator('.photo-frame.is-split')).toBeVisible()
+  await expect(page.locator('.split-divider')).toBeVisible()
+  await expect(page.locator('.split-label--original')).toBeVisible()
+
+  await page.keyboard.press('v')
+  await expect(page.locator('.photo-frame.is-split')).toHaveCount(0)
+  await expect(page.locator('.split-divider')).toHaveCount(0)
+
+  await page.keyboard.press('t')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight')
+  await page.keyboard.press('t')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkroom')
+})
+
+test('pinboard empty state explains pinning and reset filters restores cards', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await expect(page.locator('.pinboard-empty')).toContainText('PRESS P')
+  await expect(page.locator('.pinboard-empty')).toContainText('LENS CARD BUTTON')
+  await expect(page.locator('.pin-reset-btn')).toHaveCount(0)
+
+  await pinSwatchAndReport(page)
+
+  await page.getByRole('button', { name: /show dither cards/i }).click()
+  await expect(page.locator('.pinboard-empty')).toContainText('NO DITHER PLATES')
+  const reset = page.locator('.pin-reset-btn')
+  await expect(reset).toBeVisible()
+  await reset.click()
+  await expect(page.locator('.pin')).toHaveCount(2)
+  await expect(page.getByRole('button', { name: /show all cards/i })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+
+  const search = page.locator('.pin-search-input')
+  await search.fill('no-such-card')
+  await expect(page.locator('.pinboard-empty')).toContainText('NO MATCHING PLATES')
+  await page.locator('.pin-reset-btn').click()
+  await expect(search).toHaveValue('')
+  await expect(page.locator('.pin')).toHaveCount(2)
+})
+
+test('pinboard notes, text search, and sorting work together', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await pinSwatchAndReport(page)
+
+  const search = page.locator('.pin-search-input')
+  await search.fill('swatch')
+  await expect(page.locator('.pin')).toHaveCount(1)
+  await expect(page.locator('.pin-kind').first()).toHaveText('SWATCH')
+
+  await page.locator('.pin-note-input').first().fill('cloned masonry seam')
+  await search.fill('masonry')
+  await expect(page.locator('.pin')).toHaveCount(1)
+  await expect(page.locator('.pin-note-input').first()).toHaveValue('cloned masonry seam')
+
+  await page.locator('.pin-search-clear').click()
+  await expect(search).toHaveValue('')
+  await expect(page.locator('.pin')).toHaveCount(2)
+
+  const sort = page.locator('.pin-sort')
+  await sort.selectOption('lens')
+  await expect(sort).toHaveValue('lens')
+  await expect(page.locator('.pin-kind').first()).toHaveText('REPORT')
+  await sort.selectOption('oldest')
+  await expect(page.locator('.pin')).toHaveCount(2)
+  await sort.selectOption('specimen')
+  await expect(page.locator('.pin')).toHaveCount(2)
+  await sort.selectOption('newest')
+  await expect(page.locator('.pin')).toHaveCount(2)
+
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem('loupe.pins.v1')))
+    .toContain('cloned masonry seam')
+
+  await page.reload()
+  await expect(page.locator('.pin')).toHaveCount(2)
+  await expect(page.locator('.pin-note-input').first()).toHaveValue('cloned masonry seam')
+})
+
+test('pinboard HTML and CSV export buttons download files', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await pinSwatchAndReport(page)
+
+  const [htmlDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.pin-bulk-btn', { hasText: 'EXPORT HTML' }).click(),
+  ])
+  expect(htmlDownload.suggestedFilename()).toMatch(/^loupe-pinboard-\d{4}-\d{2}-\d{2}\.html$/)
+  await expect(page.locator('.notice')).toContainText('PINBOARD HTML REPORT EXPORTED')
+
+  const [csvDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.pin-bulk-btn', { hasText: 'EXPORT CSV' }).click(),
+  ])
+  expect(csvDownload.suggestedFilename()).toMatch(/^loupe-pinboard-\d{4}-\d{2}-\d{2}\.csv$/)
+  await expect(page.locator('.notice')).toContainText('PINBOARD CSV EXPORTED')
+})
+
+test('lens presets apply and reset active lens parameters', async ({ page }) => {
+  await openCleanSecondSlide(page)
+
+  await page.keyboard.press('a')
+  const quality = page.locator('.lens-quality')
+  await expect(quality).toBeVisible()
+  const forensics = page.getByRole('button', { name: /apply high-contrast forensics lens preset/i })
+  await forensics.click()
+  await expect(forensics).toHaveAttribute('aria-pressed', 'true')
+  await expect(quality.locator('.lens-quality-val')).toHaveText('Q92')
+  await expect(page.locator('.notice')).toContainText('PRESET APPLIED · HIGH-CONTRAST FORENSICS')
+
+  const defaults = page.getByRole('button', { name: /apply default lens preset/i })
+  await defaults.click()
+  await expect(defaults).toHaveAttribute('aria-pressed', 'true')
+  await expect(quality.locator('.lens-quality-val')).toHaveText('Q75')
+
+  await page.keyboard.press('r')
+  await page.keyboard.press('c')
+  const dither = page.locator('.lens-dither')
+  await expect(dither).toBeVisible()
+  const printDither = page.getByRole('button', { name: /apply print dither lens preset/i })
+  await printDither.click()
+  await expect(printDither).toHaveAttribute('aria-pressed', 'true')
+  await expect(dither.locator('.lens-dither-state')).toContainText('ATKINSON · THR 96')
+
+  await page.keyboard.press('r')
+  await page.keyboard.press('d')
+  const sobel = page.locator('.lens-sobel')
+  await expect(sobel).toBeVisible()
+  const sobelForensics = page.getByRole('button', {
+    name: /apply high-contrast forensics lens preset/i,
+  })
+  await sobelForensics.click()
+  await expect(sobel.locator('.lens-dither-state')).toContainText('X-RAY · CRISP · THR 160')
+  await page.getByRole('button', { name: /apply default lens preset/i }).click()
+  await expect(sobel.locator('.lens-dither-state')).toContainText('X-RAY · STANDARD · THR 128')
 })
