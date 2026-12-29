@@ -51,6 +51,7 @@
 .pin-search-input:focus-visible,
 .pin-search-clear:focus-visible,
 .pin-clear:focus-visible,
+.pin-reset-btn:focus-visible,
 .pin-undo-btn:focus-visible,
 .pin-undo-dismiss:focus-visible,
 .zip-btn:focus-visible {

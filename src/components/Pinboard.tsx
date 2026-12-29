@@ -171,6 +171,11 @@ export default function Pinboard({
   const normalizedQuery = query.trim()
   const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
 
+  const resetFilters = () => {
+    setFilter('all')
+    setQuery('')
+  }
+
   const exportJsonBundle = () => {
     const bundle = buildPinboardBundle(pins)
     const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' })
@@ -342,9 +347,9 @@ export default function Pinboard({
             </span>
             {pins.length === 0 ? (
               <>
-                <p className="engraved">NO EJECTED PLATES</p>
+                <p className="engraved">NO PINNED CARDS YET</p>
                 <p className="mono">
-                  SNAP SWATCH or EJECT REPORT from a lens to pin an output here.
+                  PRESS P OR CLICK A LENS CARD BUTTON (SWATCH / REPORT) TO PIN AN OUTPUT HERE.
                 </p>
               </>
             ) : normalizedQuery ? (
@@ -354,11 +359,29 @@ export default function Pinboard({
                   NO PINNED CARD MATCHES "{normalizedQuery.toUpperCase()}". CLEAR THE SEARCH OR
                   PICK ANOTHER LENS FILTER.
                 </p>
+                <button
+                  type="button"
+                  className="pin-reset-btn mono"
+                  onClick={resetFilters}
+                  aria-label="Reset pinboard search and filters"
+                  title="Show every pinned card again"
+                >
+                  RESET FILTERS
+                </button>
               </>
             ) : (
               <>
                 <p className="engraved">NO {filterLabel} PLATES</p>
                 <p className="mono">CHOOSE ALL TO SEE EVERY PINNED OUTPUT.</p>
+                <button
+                  type="button"
+                  className="pin-reset-btn mono"
+                  onClick={resetFilters}
+                  aria-label="Reset pinboard search and filters"
+                  title="Show every pinned card again"
+                >
+                  RESET FILTERS
+                </button>
               </>
             )}
           </div>
