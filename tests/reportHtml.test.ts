@@ -82,3 +82,54 @@ test('buildReportHtml handles an empty board and custom titles', () => {
   assert.ok(html.includes('NO PINNED CARDS'))
   assert.ok(html.includes('<title>LAB &lt;REPORT&gt;</title>'))
 })
+
+test('buildReportHtml rejects unsafe or malformed preview sources', () => {
+  const sources = [
+    '',
+    'data:image/svg+xml;base64,AAAA',
+    'data:text/html;base64,AAAA',
+    'data:image/png;base64,',
+    'data:image/png;base64,AAAA" onerror="alert(1)',
+    'https://example.com/card.png',
+    'javascript:alert(1)',
+  ]
+  for (const png of sources) {
+    const html = buildReportHtml([makePin({ png })], { generatedAt: '2026-12-29T00:00:00.000Z' })
+    assert.equal(html.includes('<img class="preview"'), false)
+    assert.ok(html.includes('NO RASTER PREVIEW'))
+    assert.equal(html.includes('onerror="alert(1)"'), false)
+  }
+})
+
+test('buildReportHtml double-escapes entities and survives unserialisable JSON', () => {
+  const html = buildReportHtml(
+    [
+      makePin({
+        title: '&lt;script&gt; & "quoted"',
+        note: '</p><img src=x onerror=alert(1)>',
+        json: { amount: BigInt(1) } as Record<string, unknown>,
+      }),
+    ],
+    { generatedAt: '2026-12-29T00:00:00.000Z' },
+  )
+  assert.ok(html.includes('&amp;lt;script&amp;gt; &amp; &quot;quoted&quot;'))
+  assert.ok(html.includes('&lt;/p&gt;&lt;img src=x onerror=alert(1)&gt;'))
+  assert.equal(html.includes('<script>'), false)
+  assert.equal(html.includes('<img src=x'), false)
+  assert.ok(html.includes('Structured reading'))
+})
+
+test('buildReportHtml escapes hostile document titles and numbers every card', () => {
+  const html = buildReportHtml(
+    [makePin(), makePin({ id: 'pin-2', title: 'SECOND CARD' })],
+    {
+      generatedAt: '2026-12-29T00:00:00.000Z',
+      title: '</title><script>alert(1)</script>',
+    },
+  )
+  assert.ok(html.includes('<title>&lt;/title&gt;&lt;script&gt;alert(1)&lt;/script&gt;</title>'))
+  assert.ok(html.includes('No. 01'))
+  assert.ok(html.includes('No. 02'))
+  assert.ok(html.includes('SECOND CARD'))
+  assert.equal(html.includes('<script>alert'), false)
+})

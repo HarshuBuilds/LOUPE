@@ -61,6 +61,36 @@ test('buildPinboardCsv writes an RFC-4180 header, rows, and CRLF endings', () =>
   assert.equal(csv.includes('\r\n"'), false)
 })
 
+test('csvEscape handles combined quotes, separators, formulas, and primitives', () => {
+  assert.equal(csvEscape('=HYPERLINK("http://x","y")'), `"'=HYPERLINK(""http://x"",""y"")"`)
+  assert.equal(csvEscape('-cmd|"/c calc"!A1'), `"'-cmd|""/c calc""!A1"`)
+  assert.equal(csvEscape('@SUM(A1,A2)'), `"'@SUM(A1,A2)"`)
+  assert.equal(csvEscape('line1\r\nline2'), '"line1\r\nline2"')
+  assert.equal(csvEscape('say ""now""'), '"say """"now"""""')
+  assert.equal(csvEscape(0), '0')
+  assert.equal(csvEscape(false), 'false')
+  assert.equal(csvEscape('hello 🌍'), 'hello 🌍')
+})
+
+test('buildPinboardCsv neutralises formula cells and keeps quoted newlines intact', () => {
+  const csv = buildPinboardCsv([
+    makePin({
+      title: '+SUM(A1:A2)',
+      note: '=1+1, "quoted"\nline2',
+      json: {
+        kind: 'loupe.report',
+        specimen: { name: '03-forensic-edit.jpg' },
+        verdict: { matched: true, label: '-SPLICE' },
+      },
+    }),
+  ])
+  assert.ok(csv.includes(",'+SUM(A1:A2),"))
+  assert.ok(csv.includes(`,"'=1+1, ""quoted""\nline2"`))
+  assert.ok(csv.includes(",'-SPLICE,"))
+  assert.equal(csv.includes(',=1+1'), false)
+  assert.equal(CSV_COLUMNS.some((column) => /^[=+\-@]/.test(column)), false)
+})
+
 test('buildPinboardCsv escapes swatch readings and empty notes', () => {
   const swatch = makePin({
     id: 'pin-swatch',
