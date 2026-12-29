@@ -16,12 +16,14 @@ is a React + TypeScript + Vite single-page site.
 - Pin swatch cards and forensic report cards to the pinboard. Cards persist in
   browser storage across reloads, can be unpinned one at a time, or cleared
   together with a one-click undo. Filter pinned cards with the `ALL` / `ELA` /
-  `CHROMATIC` / `DITHER` / `EXIF` lens-type chips when cards are present. Copy a
-  card's CSS, export all cards as a ZIP, download all cards as one structured
-  JSON bundle, import a previously exported LOUPE JSON bundle back onto the
-  board, or copy one consolidated `:root` CSS custom-property block for every
-  pinned card. Search pinned cards by specimen name, verdict, hex or note text
-  alongside the lens-type chips.
+  `CHROMATIC` / `DITHER` / `EXIF` lens-type chips and sort them by Newest,
+  Oldest, Specimen or Lens type. Add inline notes to any card, search by
+  specimen name, verdict, hex or note text, and reset filters in one click when
+  a search or chip yields no matches. Copy a card's CSS, export all cards as a
+  ZIP, download all cards as one structured JSON bundle, import a previously
+  exported LOUPE JSON bundle back onto the board, download a standalone HTML
+  report or an RFC-4180 CSV spreadsheet, or copy one consolidated `:root` CSS
+  custom-property block for every pinned card.
 - The active specimen and theme are kept in the URL hash, so reloading the page
   or opening a shared link restores the same view. The top bar `Copy link`
   button copies the current deep-link URL with brief inline `Link copied`
@@ -53,6 +55,14 @@ is a React + TypeScript + Vite single-page site.
 | B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. Inside the glass, a compact pairwise WCAG contrast matrix lists the strongest colour pairs with their ratio and an `AAA` / `AA` / `Fail` badge. Each palette swatch copies its HEX value in one click, and the adjacent `OK` button copies its OKLCH value, with inline copied feedback and accessible `aria-label`s. |
 | C | DITHER | Dither stamp. Renders the region with a chosen algorithm (Bayer or Atkinson) and tone/level preset (shadow, mid, highlight), with an adjustable threshold and dot scale, and exports it. Algorithm and tone preset controls sit in the lens chrome as labelled buttons with `aria-pressed` state and a live `ALGORITHM · THR` readout; the wheel still scrubs the threshold and Alt + wheel changes dot scale. |
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, with Soft / Standard / Crisp edge-threshold presets (`96` / `128` / `160`) in the lens chrome, `aria-pressed` state and a live `X-RAY · PRESET · THR` readout. Mounting it also opens the metadata summary inspector, and its action exports a metadata scrub at native resolution. |
+
+Every tunable lens also shows an accessible preset row in its chrome for
+one-click parameter changes and resets. `Default` restores the studio baseline
+(ELA gain 22 and Q75, Dither threshold 128 with dot scale 2 and Bayer, Sobel
+threshold 128); `High-Contrast Forensics` raises gain to 36, quality to Q92 and
+the edge threshold to 160; `Print Dither` selects Atkinson with threshold 96 and
+dot scale 4. Active parameters match a preset button's `aria-pressed` state,
+and `src/lib/lensPresets.ts` holds the pure definitions.
 
 Each lens supports wheel aperture changes, Shift + wheel parameters, Alt + wheel
 dither dot scale, and the action button to eject a card or export a file.
@@ -104,12 +114,31 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   exported bundles do not carry PNG previews. Import validation lives in
   `src/lib/pinboardImport.ts`.
 - When cards exist, lens-type filter chips (`ALL` / `ELA` / `CHROMATIC` / `DITHER` /
-  `EXIF`) show only matching cards and keep the original board order. A search
-  input sits beside the chips and filters by specimen name, verdict, hex values
-  and note text; its clear button empties the query. The search and lens-type
-  filter combine, and when nothing matches the board shows a clear
-  empty-results message. Filtering and search are backed by pure helpers in
-  `src/lib/pinboardFilter.ts`.
+  `EXIF`) show only matching cards. A search input sits beside the chips and
+  filters by specimen name, verdict, hex values and note text; its clear button
+  empties the query. The search and lens-type filter combine, and when nothing
+  matches the board shows a clear empty-results message. Filtering and search
+  are backed by pure helpers in `src/lib/pinboardFilter.ts`.
+- A sort selector beside the search box orders the visible cards by Newest,
+  Oldest, Specimen name, or Lens type (`ELA` → `CHROMATIC` → `DITHER` → `EXIF`).
+  Sorting is applied after filtering and search, never mutates the pin list, and
+  uses pure helpers in `src/lib/pinboardSort.ts`.
+- Every card has an inline note field (`ADD NOTE`). Notes persist with the pin
+  in `localStorage` (up to 500 characters), are included in pinboard text
+  search, and travel into JSON bundle, HTML report and CSV exports.
+- An empty pinboard explains how to pin a card with the `P` shortcut or a lens
+  card button (`SWATCH` / `REPORT`). When search or filter chips match nothing,
+  a one-click `RESET FILTERS` button clears the search and restores the `ALL`
+  chip.
+- `EXPORT HTML` downloads every pinned card as one self-contained,
+  print-friendly HTML file with inlined styles, escaped card fields, embedded
+  card previews, notes, CSS and structured readings. Card previews accept only
+  embedded PNG, JPEG or WebP data URLs. The generator is the pure
+  `src/lib/reportHtml.ts` helper.
+- `EXPORT CSV` downloads pinned readings as an RFC-4180 CSV file with CRLF
+  records, quoted fields, doubled quotes, and spreadsheet formula prefixes
+  neutralised with a leading apostrophe. The exporter is the pure
+  `src/lib/reportCsv.ts` helper.
 - Cards restored from storage still download as PNG and copy CSS/JSON.
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region
@@ -211,13 +240,16 @@ npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 153 unit tests with `node --test` across image size parsing,
+`npm test` runs 180 unit tests with `node --test` across image size parsing,
 compound geometry, optics core maths, upload storage, report JSON, theme token
 contrast, metadata, request guards, pinboard bulk exports, pinboard JSON bundle
-import validation, pinboard search and lens-type filters, split-wipe clamping,
-pairwise WCAG contrast matrix badges, lab telemetry formatting, URL hash
-parsing, ELA quality clamping, lens nudge clamping, Sobel threshold/preset
-helpers, HEX/OKLCH swatch copy formatting and upload/drop validation.
+import validation, pinboard search and lens-type filters, pinboard sort
+helpers, pin notes persistence and search inclusion, standalone HTML report
+generation and XSS escaping, RFC-4180 CSV escaping and formula neutralisation,
+optical lens presets, split-wipe clamping, pairwise WCAG contrast matrix
+badges, lab telemetry formatting, URL hash parsing, ELA quality clamping, lens
+nudge clamping, Sobel threshold/preset helpers, HEX/OKLCH swatch copy
+formatting and upload/drop validation.
 
 GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
 for every push to `main` and every pull request.
@@ -228,8 +260,10 @@ for every push to `main` and every pull request.
 covers app load, the shortcut sheet (`?`, `F1` and `Escape`), slide cycling with
 `[` and `]`, lens mounts with `A`–`D`, clearing lenses with `R`, the `P` pin
 shortcut, arrow-key lens nudging, ELA quality / Dither / Sobel preset controls,
-pinboard lens-type filter chips, the pinboard Undo banner, URL hash
-deep-linking, and pinboard persistence across reload.
+optical lens presets, split-wipe (`V`) and theme toggle (`T`), pinboard
+empty-state guidance and `RESET FILTERS`, inline notes / search / sorting, HTML
+and CSV export downloads, pinboard lens-type filter chips, the pinboard Undo
+banner, URL hash deep-linking, and pinboard persistence across reload.
 
 Playwright is deliberately not a project dependency, so `npm ci`, build, lint
 and unit tests stay lightweight. Install it on demand and run the suite:
