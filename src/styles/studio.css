@@ -2048,6 +2048,33 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   text-overflow: ellipsis;
 }
 
+.pin-note-input {
+  display: block;
+  width: 100%;
+  min-height: 24px;
+  margin: 0 0 6px;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  resize: vertical;
+}
+
+.pin-note-input::placeholder {
+  color: var(--muted);
+  opacity: 0.7;
+}
+
+.pin-note-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .pin-actions {
   display: flex;
   gap: 4px;

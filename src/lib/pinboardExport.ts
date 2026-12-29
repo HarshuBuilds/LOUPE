@@ -9,6 +9,7 @@ export interface PinboardExportCard {
   kind: PinCard['kind']
   title: string
   subtitle: string
+  note?: string
   createdAt: number
   css: string
   json: Record<string, unknown>
@@ -36,6 +37,7 @@ export function buildPinboardBundle(
       kind: pin.kind,
       title: pin.title,
       subtitle: pin.subtitle,
+      ...(pin.note?.trim() ? { note: pin.note } : {}),
       createdAt: pin.createdAt,
       css: pin.css,
       json: pin.json,

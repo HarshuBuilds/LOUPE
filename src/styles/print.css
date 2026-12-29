@@ -103,6 +103,10 @@
     color: #14161a;
   }
 
+  .pin-note-input {
+    display: none;
+  }
+
   .pinboard-empty {
     color: #5f5b53;
     border-color: #c4c0b6;

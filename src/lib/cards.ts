@@ -466,6 +466,7 @@ export function downloadPinPng(pin: PinCard) {
 
 const PIN_STORAGE_KEY = 'loupe.pins.v1'
 const MAX_STORED_PINS = 20
+export const MAX_PIN_NOTE_LENGTH = 500
 
 interface StoredPin {
   id: string
@@ -473,6 +474,7 @@ interface StoredPin {
   lensType?: PinCard['lensType']
   title: string
   subtitle: string
+  note?: string
   createdAt: number
   png: string
   css: string
@@ -486,7 +488,7 @@ const LENS_TYPES: readonly string[] = ['ela', 'chroma', 'dither', 'sobel']
 
 function parseStoredPin(value: unknown): StoredPin | null {
   if (!isRecord(value)) return null
-  const { id, kind, lensType, title, subtitle, createdAt, png, css, json } = value
+  const { id, kind, lensType, title, subtitle, note, createdAt, png, css, json } = value
   if (typeof id !== 'string' || id.length === 0) return null
   if (kind !== 'swatch' && kind !== 'report') return null
   if (typeof title !== 'string' || typeof subtitle !== 'string') return null
@@ -498,6 +500,9 @@ function parseStoredPin(value: unknown): StoredPin | null {
   const stored: StoredPin = { id, kind, title, subtitle, createdAt, png, css, json }
   if (typeof lensType === 'string' && LENS_TYPES.includes(lensType)) {
     stored.lensType = lensType as PinCard['lensType']
+  }
+  if (typeof note === 'string' && note.trim().length > 0) {
+    stored.note = note.slice(0, MAX_PIN_NOTE_LENGTH)
   }
   return stored
 }
@@ -557,6 +562,7 @@ export function savePins(pins: PinCard[]): void {
     lensType: pin.lensType,
     title: pin.title,
     subtitle: pin.subtitle,
+    ...(pin.note?.trim() ? { note: pin.note.slice(0, MAX_PIN_NOTE_LENGTH) } : {}),
     createdAt: pin.createdAt,
     png: pin.png,
     css: pin.css,

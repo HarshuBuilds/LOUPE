@@ -1,6 +1,6 @@
 import { memo, useEffect, useMemo, useRef, useState } from 'react'
 import type { PinCard } from '../lib/types'
-import { copyText, downloadBlob, downloadPinPng } from '../lib/cards'
+import { MAX_PIN_NOTE_LENGTH, copyText, downloadBlob, downloadPinPng } from '../lib/cards'
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
 import { importPinboardBundle } from '../lib/pinboardImport'
 import { buildReportHtml } from '../lib/reportHtml'
@@ -20,16 +20,18 @@ interface Props {
   onDismissUndo?: () => void
   onExportAll: () => void
   onImport: (pins: PinCard[]) => void
+  onNote: (id: string, note: string) => void
   onCopy: (message: string) => void
 }
 
 interface PinCardItemProps {
   pin: PinCard
   onRemove: (id: string) => void
+  onNote: (id: string, note: string) => void
   onCopy: (message: string) => void
 }
 
-const PinCardItem = memo(function PinCardItem({ pin, onRemove, onCopy }: PinCardItemProps) {
+const PinCardItem = memo(function PinCardItem({ pin, onRemove, onNote, onCopy }: PinCardItemProps) {
   return (
     <article
       className="pin"
@@ -65,6 +67,16 @@ const PinCardItem = memo(function PinCardItem({ pin, onRemove, onCopy }: PinCard
         </button>
       </div>
       <p className="pin-sub mono">{pin.subtitle}</p>
+      <textarea
+        className="pin-note-input mono"
+        value={pin.note ?? ''}
+        onChange={(event) => onNote(pin.id, event.target.value)}
+        placeholder="ADD NOTE"
+        aria-label={`Note for ${pin.title}`}
+        rows={1}
+        maxLength={MAX_PIN_NOTE_LENGTH}
+        spellCheck={false}
+      />
       <div className="pin-actions">
         <button
           type="button"
@@ -112,6 +124,7 @@ export default function Pinboard({
   onDismissUndo,
   onExportAll,
   onImport,
+  onNote,
   onCopy,
 }: Props) {
   const [confirming, setConfirming] = useState(false)
@@ -220,7 +233,7 @@ export default function Pinboard({
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="SEARCH PINS"
-              aria-label="Search pinned cards by specimen name, verdict, or hex text"
+              aria-label="Search pinned cards by specimen name, verdict, hex text, or note"
               spellCheck={false}
               autoComplete="off"
             />
@@ -323,7 +336,13 @@ export default function Pinboard({
           </div>
         ) : (
           visiblePins.map((pin) => (
-            <PinCardItem key={pin.id} pin={pin} onRemove={onRemove} onCopy={onCopy} />
+            <PinCardItem
+              key={pin.id}
+              pin={pin}
+              onRemove={onRemove}
+              onNote={onNote}
+              onCopy={onCopy}
+            />
           ))
         )}
       </div>

@@ -50,7 +50,7 @@ function collectText(value: unknown, out: string[], depth = 0): void {
 
 /** Flattened, lower-cased haystack: labels plus every string in the card JSON. */
 export function pinSearchText(pin: PinCard): string {
-  const parts: string[] = [pin.title, pin.subtitle, pin.css]
+  const parts: string[] = [pin.title, pin.subtitle, pin.css, pin.note ?? '']
   collectText(pin.json, parts)
   return parts.join(' ').toLowerCase()
 }

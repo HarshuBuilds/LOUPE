@@ -523,6 +523,10 @@ export default function App() {
 
   const dismissUndo = useCallback(() => setClearedPins(null), [])
 
+  const updatePinNote = useCallback((id: string, note: string) => {
+    setPins((prev) => prev.map((pin) => (pin.id === id ? { ...pin, note } : pin)))
+  }, [])
+
   const importPins = useCallback((incoming: PinCard[]) => {
     if (!incoming.length) return
     setClearedPins(null)
@@ -649,6 +653,7 @@ export default function App() {
           onCopy={showNotice}
           onExportAll={exportAllPins}
           onImport={importPins}
+          onNote={updatePinNote}
         />
       </ErrorBoundary>
 

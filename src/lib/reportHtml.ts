@@ -81,6 +81,9 @@ function renderCard(pin: PinCard, index: number): string {
   const preview = src
     ? `<img class="preview" src="${escapeHtml(src)}" alt="${escapeHtml(`${pin.title} card preview`)}">`
     : `<div class="preview-placeholder">${escapeHtml(kindLabel)} · NO RASTER PREVIEW</div>`
+  const note = pin.note?.trim()
+    ? `<p class="block-label">Operator note</p>\n    <p class="note">${escapeHtml(pin.note)}</p>`
+    : ''
   return [
     '<article class="card">',
     '  <div class="card-head">',
@@ -95,6 +98,7 @@ function renderCard(pin: PinCard, index: number): string {
     `    <div><dt>Lens</dt><dd>${escapeHtml(pinLensType(pin))}</dd></div>`,
     `    <div><dt>Pinned</dt><dd>${escapeHtml(formatTimestamp(pin.createdAt))}</dd></div>`,
     '  </dl>',
+    note,
     '  <p class="block-label">CSS custom properties</p>',
     `  <pre>${escapeHtml(pin.css)}</pre>`,
     '  <p class="block-label">Structured reading</p>',
