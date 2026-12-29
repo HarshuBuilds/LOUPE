@@ -1,5 +1,5 @@
 import type { LensType, PinCard } from './types'
-import { pinLensType } from './pinboardFilter'
+import { pinLensType } from './pinboardFilter.ts'
 
 /**
  * Pure pinboard sort helpers. Kept free of DOM code so ordering can be unit

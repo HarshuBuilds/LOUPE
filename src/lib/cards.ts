@@ -1,6 +1,6 @@
 import { zipSync } from 'fflate'
-import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers'
-import { buildReportJson } from './reportJson'
+import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers.ts'
+import { buildReportJson } from './reportJson.ts'
 import type { DitherOptions, LensType, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
 
 const SERIF = '"JetBrains Mono", ui-monospace, monospace'

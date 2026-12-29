@@ -1,6 +1,6 @@
 import type { PinCard } from './types'
-import { pinLensType } from './pinboardFilter'
-import { pinSpecimenName } from './pinboardSort'
+import { pinLensType } from './pinboardFilter.ts'
+import { pinSpecimenName } from './pinboardSort.ts'
 
 /**
  * Pure RFC-4180 CSV exporter for pinned readings. Records end with CRLF, fields

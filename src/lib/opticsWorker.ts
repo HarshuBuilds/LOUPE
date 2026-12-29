@@ -6,8 +6,8 @@
  * callers fall back to their main-thread implementations.
  */
 import type { ExifSummary } from './exif'
-import { StaleResultError } from './requestGuard'
-import type { RequestToken } from './requestGuard'
+import { StaleResultError } from './requestGuard.ts'
+import type { RequestToken } from './requestGuard.ts'
 
 export interface DecodedImage {
   nativeWidth: number

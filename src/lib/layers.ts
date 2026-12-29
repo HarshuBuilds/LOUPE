@@ -1,9 +1,9 @@
 import type { DitherMode, DitherOptions, DitherTone } from './types'
-import { DEFAULT_ELA_QUALITY, clampElaQuality } from './elaQuality'
-import { DEFAULT_SOBEL_THRESHOLD, sobelEdgeStrength } from './sobelPresets'
-import { elaInWorker, opticsWorkerSupported } from './opticsWorker'
-import { StaleResultError } from './requestGuard'
-import type { RequestToken } from './requestGuard'
+import { DEFAULT_ELA_QUALITY, clampElaQuality } from './elaQuality.ts'
+import { DEFAULT_SOBEL_THRESHOLD, sobelEdgeStrength } from './sobelPresets.ts'
+import { elaInWorker, opticsWorkerSupported } from './opticsWorker.ts'
+import { StaleResultError } from './requestGuard.ts'
+import type { RequestToken } from './requestGuard.ts'
 import {
   MAX_WORKING_EDGE,
   chromaSeedFromPixels,
@@ -11,7 +11,7 @@ import {
   extractPalette,
   hexOf,
   luminanceFromPixels,
-} from './opticsCore'
+} from './opticsCore.ts'
 
 export { MAX_WORKING_EDGE, extractPalette, hexOf }
 
@@ -48,9 +48,9 @@ export {
   MAX_ELA_QUALITY,
   MIN_ELA_QUALITY,
   clampElaQuality,
-} from './elaQuality'
+} from './elaQuality.ts'
 
-export { clampLensToSource, sourceRectOf } from './lensGeometry'
+export { clampLensToSource, sourceRectOf } from './lensGeometry.ts'
 
 export function makeCanvas(w: number, h: number): HTMLCanvasElement {
   const canvas = document.createElement('canvas')
@@ -431,7 +431,7 @@ export {
   relativeLuminance,
   srgbToOklch,
   wcagGrade,
-} from './opticsCore'
+} from './opticsCore.ts'
 /* ------------------------------------------------------ chroma seed --- */
 
 /**

@@ -1,5 +1,5 @@
 import type { PinCard } from './types'
-import { pinLensType } from './pinboardFilter'
+import { pinLensType } from './pinboardFilter.ts'
 
 /**
  * Pure standalone HTML report generator for pinned cards. Every value is
