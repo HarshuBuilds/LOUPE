@@ -2112,6 +2112,23 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   gap: 3px;
 }
 
+.pin-sort {
+  width: 100%;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.06em;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.pin-sort:hover {
+  border-color: var(--border-hi);
+}
+
 .pin-search {
   display: flex;
   gap: 3px;

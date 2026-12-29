@@ -10,6 +10,8 @@ import {
   pinFilterCounts,
 } from '../lib/pinboardFilter'
 import type { PinFilter } from '../lib/pinboardFilter'
+import { PIN_SORTS, sortPins } from '../lib/pinboardSort'
+import type { PinSort } from '../lib/pinboardSort'
 
 interface Props {
   pins: PinCard[]
@@ -129,6 +131,7 @@ export default function Pinboard({
 }: Props) {
   const [confirming, setConfirming] = useState(false)
   const [filter, setFilter] = useState<PinFilter>('all')
+  const [sort, setSort] = useState<PinSort>('newest')
   const [query, setQuery] = useState('')
   const [importNote, setImportNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const importInputRef = useRef<HTMLInputElement | null>(null)
@@ -154,11 +157,15 @@ export default function Pinboard({
   useEffect(() => {
     if (pins.length > 0) return
     if (filter !== 'all') setFilter('all')
+    if (sort !== 'newest') setSort('newest')
     if (query) setQuery('')
-  }, [pins.length, filter, query])
+  }, [pins.length, filter, sort, query])
 
   const counts = useMemo(() => pinFilterCounts(pins), [pins])
-  const visiblePins = useMemo(() => filterPins(pins, filter, query), [pins, filter, query])
+  const visiblePins = useMemo(
+    () => sortPins(filterPins(pins, filter, query), sort),
+    [pins, filter, query, sort],
+  )
   const filterLabel = PIN_FILTERS.find((option) => option.id === filter)?.label ?? 'FILTERED'
   const normalizedQuery = query.trim()
   const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
@@ -249,6 +256,19 @@ export default function Pinboard({
               </button>
             ) : null}
           </div>
+          <select
+            className="pin-sort mono"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as PinSort)}
+            aria-label="Sort pinned cards"
+            title="Sort pinned cards"
+          >
+            {PIN_SORTS.map((option) => (
+              <option key={option.id} value={option.id}>
+                SORT · {option.label}
+              </option>
+            ))}
+          </select>
           <div className="pin-filters" role="group" aria-label="Filter pinned cards by lens type">
             {PIN_FILTERS.map((option) => {
               const active = filter === option.id
