@@ -4,6 +4,7 @@ import { MAX_PIN_NOTE_LENGTH, copyText, downloadBlob, downloadPinPng } from '../
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
 import { importPinboardBundle } from '../lib/pinboardImport'
 import { buildReportHtml } from '../lib/reportHtml'
+import { buildPinboardCsv } from '../lib/reportCsv'
 import {
   PIN_FILTERS,
   filterPins,
@@ -187,6 +188,13 @@ export default function Pinboard({
     const blob = new Blob([html], { type: 'text/html;charset=utf-8' })
     downloadBlob(blob, `loupe-pinboard-${new Date().toISOString().slice(0, 10)}.html`)
     onCopy(`PINBOARD HTML REPORT EXPORTED · ${pins.length} ${pins.length === 1 ? 'CARD' : 'CARDS'}`)
+  }
+
+  const exportCsvReport = () => {
+    const csv = buildPinboardCsv(pins)
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' })
+    downloadBlob(blob, `loupe-pinboard-${new Date().toISOString().slice(0, 10)}.csv`)
+    onCopy(`PINBOARD CSV EXPORTED · ${pins.length} ${pins.length === 1 ? 'CARD' : 'CARDS'}`)
   }
 
   const importBundleFile = async (file: File) => {
@@ -397,6 +405,15 @@ export default function Pinboard({
                 title="Download a self-contained, print-friendly HTML report"
               >
                 EXPORT HTML
+              </button>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
+                onClick={exportCsvReport}
+                aria-label={`Export all pinned cards as a CSV spreadsheet (${pins.length})`}
+                title="Download pinned readings as an RFC-4180 CSV file"
+              >
+                EXPORT CSV
               </button>
             </>
           ) : null}

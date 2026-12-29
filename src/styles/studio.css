@@ -2206,6 +2206,7 @@ html[data-theme='daylight'] .pin-import-note.is-error {
 
 .pin-bulk {
   display: flex;
+  flex-wrap: wrap;
   gap: 4px;
 }
 
