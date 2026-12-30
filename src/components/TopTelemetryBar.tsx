@@ -13,6 +13,7 @@ interface Props {
   onUpload: () => void
   onHelp: () => void
   onNotice: (message: string) => void
+  onResetWorkspace: () => void
   scanning: boolean
   /** Last ELA pass time for the active specimen, in milliseconds. */
   elaMs: number | null
@@ -28,11 +29,19 @@ export default function TopTelemetryBar({
   onUpload,
   onHelp,
   onNotice,
+  onResetWorkspace,
   scanning,
   elaMs,
 }: Props) {
   const [linkFeedback, setLinkFeedback] = useState<'copied' | 'failed' | null>(null)
+  const [confirmReset, setConfirmReset] = useState(false)
   const feedbackTimer = useRef<number | null>(null)
+
+  useEffect(() => {
+    if (!confirmReset) return
+    const timer = window.setTimeout(() => setConfirmReset(false), 3000)
+    return () => window.clearTimeout(timer)
+  }, [confirmReset])
 
   useEffect(
     () => () => {
@@ -172,6 +181,27 @@ export default function TopTelemetryBar({
                 ? 'Copy failed'
                 : 'Copy link'}
           </span>
+        </button>
+
+        <button
+          type="button"
+          className={`link-btn reset-workspace-btn mono${confirmReset ? ' is-confirming' : ''}`}
+          aria-label={confirmReset ? 'Confirm reset workspace' : 'Reset workspace'}
+          title={
+            confirmReset
+              ? 'Click again to clear pinned cards, uploads, lenses and the URL hash'
+              : 'Reset the workspace to the default lab state'
+          }
+          onClick={() => {
+            if (confirmReset) {
+              setConfirmReset(false)
+              onResetWorkspace()
+            } else {
+              setConfirmReset(true)
+            }
+          }}
+        >
+          <span aria-live="polite">{confirmReset ? 'Confirm reset?' : 'Reset workspace'}</span>
         </button>
 
         <button

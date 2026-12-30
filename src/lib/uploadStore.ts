@@ -103,6 +103,32 @@ export async function deleteUploadedSlide(
   }
 }
 
+/** Remove every stored upload record; returns how many records were cleared. */
+export async function clearUploadedSlides(storage: UploadStorage | null): Promise<number> {
+  if (!storage) return 0
+  try {
+    const raw = await storage.list()
+    if (!Array.isArray(raw)) return 0
+    const seen = new Set<string>()
+    let removed = 0
+    for (const entry of raw) {
+      if (!entry || typeof entry !== 'object') continue
+      const id = (entry as { id?: unknown }).id
+      if (typeof id !== 'string' || seen.has(id)) continue
+      seen.add(id)
+      try {
+        await storage.remove(id)
+        removed++
+      } catch {
+        // Keep clearing the rest of the records.
+      }
+    }
+    return removed
+  } catch {
+    return 0
+  }
+}
+
 function openDatabase(factory: IDBFactory): Promise<IDBDatabase | null> {
   return new Promise((resolve) => {
     let request: IDBOpenDBRequest

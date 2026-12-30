@@ -2,6 +2,7 @@ import { zipSync } from 'fflate'
 import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers.ts'
 import { buildReportJson } from './reportJson.ts'
 import { formatPaletteCss } from './swatchSnippet.ts'
+import { PIN_STORAGE_KEY } from './workspaceReset.ts'
 import type { DitherOptions, LensType, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
 
 const SERIF = '"JetBrains Mono", ui-monospace, monospace'
@@ -460,7 +461,6 @@ export function downloadPinPng(pin: PinCard) {
 
 /* ----------------------------------------------------------- pin storage --- */
 
-const PIN_STORAGE_KEY = 'loupe.pins.v1'
 const MAX_STORED_PINS = 20
 export const MAX_PIN_NOTE_LENGTH = 500
 

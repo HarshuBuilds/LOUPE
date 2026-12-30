@@ -11,6 +11,7 @@ import { MAX_UPLOAD_SLIDES, loadSpecimens, specimenFromFile } from './lib/specim
 import { validateUploadFile } from './lib/uploadValidation'
 import { exportAllZip, loadPins, savePins } from './lib/cards'
 import {
+  clearUploadedSlides,
   deleteUploadedSlide,
   getUploadStorage,
   loadUploadedSlides,
@@ -22,6 +23,12 @@ import { SPLIT_DEFAULT, clampSplitPosition } from './lib/splitWipe'
 import { resolveCompanionId } from './lib/compareSpecimens'
 import type { SamplePoint } from './lib/compareSpecimens'
 import { parseUrlHash, serializeUrlHash } from './lib/urlHash'
+import {
+  DEFAULT_WORKSPACE_THEME,
+  cleanWorkspaceUrl,
+  clearPinnedStorage,
+  defaultSpecimenAfterReset,
+} from './lib/workspaceReset'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v))
@@ -138,6 +145,7 @@ export default function App() {
   const zCounter = useRef(2)
   const bootGuard = useRef(createRequestGuard())
   const uploadGuard = useRef(createRequestGuard())
+  const suppressHashRef = useRef<string | null>(null)
 
   const specimens = useMemo(() => [...uploads, ...bundled], [uploads, bundled])
   const active = specimens.find((specimen) => specimen.id === activeId) ?? specimens[0] ?? null
@@ -248,6 +256,11 @@ export default function App() {
   useEffect(() => {
     if (!activeId) return
     const next = serializeUrlHash({ specimenId: activeId, theme })
+    if (suppressHashRef.current !== null) {
+      const suppressed = suppressHashRef.current
+      suppressHashRef.current = null
+      if (next === suppressed) return
+    }
     if (window.location.hash === next) return
     window.history.replaceState(
       null,
@@ -312,6 +325,45 @@ export default function App() {
     setSamplePoint(null)
     sound.click()
   }, [])
+
+  const resetWorkspace = useCallback(() => {
+    // Stop any decode in flight and clear every piece of session state.
+    uploadGuard.current.begin()
+    setBusyUpload(false)
+    setPins([])
+    setClearedPins(null)
+    try {
+      clearPinnedStorage(typeof window === 'undefined' ? null : window.localStorage)
+    } catch {
+      // Blocked storage: in-memory state is still cleared below.
+    }
+    void getUploadStorage()
+      .then((storage) => clearUploadedSlides(storage))
+      .catch(() => 0)
+    const target = defaultSpecimenAfterReset(bundled)
+    const nextTheme: ThemeName = DEFAULT_WORKSPACE_THEME
+    suppressHashRef.current = serializeUrlHash({ specimenId: target?.id ?? '', theme: nextTheme })
+    if (typeof window !== 'undefined') {
+      window.history.replaceState(
+        null,
+        '',
+        cleanWorkspaceUrl(window.location.pathname, window.location.search),
+      )
+    }
+    setUploads([])
+    setActiveId(target?.id ?? '')
+    setActiveLensId(null)
+    setColdOpen(false)
+    setLenses([])
+    setSplitWipe(false)
+    setSplitPos(SPLIT_DEFAULT)
+    setCompareOn(false)
+    setCompareId(null)
+    setSamplePoint(null)
+    setTheme(nextTheme)
+    sound.click()
+    showNotice('WORKSPACE RESET · PINS, UPLOADS AND LENSES CLEARED')
+  }, [bundled, showNotice])
 
   const selectCompanion = useCallback((id: string) => {
     setCompareId(id)
@@ -616,6 +668,7 @@ export default function App() {
         onUpload={() => uploadInputRef.current?.click()}
         onHelp={() => setHelpOpen(true)}
         onNotice={showNotice}
+        onResetWorkspace={resetWorkspace}
         elaMs={active ? elaTimings[active.id] ?? null : null}
       />
 

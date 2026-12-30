@@ -2377,6 +2377,16 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   color: var(--amber);
 }
 
+.reset-workspace-btn {
+  white-space: nowrap;
+}
+
+.reset-workspace-btn.is-confirming {
+  color: var(--amber);
+  border-color: var(--amber);
+  background: rgba(255, 176, 0, 0.14);
+}
+
 .pin-controls {
   display: flex;
   flex-direction: column;
