@@ -2325,6 +2325,14 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   border-color: var(--border-hi);
 }
 
+.pin-copy-feedback {
+  display: block;
+  margin-top: 4px;
+  font-size: 7px;
+  letter-spacing: 0.08em;
+  color: var(--amber);
+}
+
 .pin-controls {
   display: flex;
   flex-direction: column;

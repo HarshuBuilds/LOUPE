@@ -1,6 +1,7 @@
 import { zipSync } from 'fflate'
 import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers.ts'
 import { buildReportJson } from './reportJson.ts'
+import { formatPaletteCss } from './swatchSnippet.ts'
 import type { DitherOptions, LensType, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
 
 const SERIF = '"JetBrains Mono", ui-monospace, monospace'
@@ -235,12 +236,7 @@ export function buildSwatchCard({ specimen, crop, palette, lensRadius, index }: 
 
   cardFooter(ctx, W, H - 28, specimen)
 
-  const css = [
-    ':root {',
-    ...palette.map((c, i) => `  --swatch-${i + 1}: ${c.hex}; /* ${Math.round(c.share * 100)}% */`),
-    `  --swatch-contrast: ${ratio.toFixed(2)};`,
-    '}',
-  ].join('\n')
+  const css = formatPaletteCss(palette, ratio)
 
   return {
     id: uid(),

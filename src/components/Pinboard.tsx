@@ -11,6 +11,7 @@ import {
   pinFilterCounts,
 } from '../lib/pinboardFilter'
 import type { PinFilter } from '../lib/pinboardFilter'
+import { swatchCardCssSnippet, swatchCardJsonSnippet } from '../lib/swatchSnippet'
 import { PIN_SORTS, sortPins } from '../lib/pinboardSort'
 import type { PinSort } from '../lib/pinboardSort'
 
@@ -35,6 +36,39 @@ interface PinCardItemProps {
 }
 
 const PinCardItem = memo(function PinCardItem({ pin, onRemove, onNote, onCopy }: PinCardItemProps) {
+  const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+  const copyTimerRef = useRef<number | null>(null)
+
+  useEffect(
+    () => () => {
+      if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    },
+    [],
+  )
+
+  const showCopyFeedback = (message: string) => {
+    setCopyFeedback(message)
+    if (copyTimerRef.current !== null) window.clearTimeout(copyTimerRef.current)
+    copyTimerRef.current = window.setTimeout(() => setCopyFeedback(null), 1600)
+  }
+
+  const copyCss = () => {
+    if (pin.kind !== 'swatch') {
+      void copyText(pin.css).then((ok) => onCopy(ok ? 'CSS COPIED' : 'CLIPBOARD BLOCKED'))
+      return
+    }
+    const css = swatchCardCssSnippet(pin.json, pin.css)
+    void copyText(css).then((ok) => showCopyFeedback(ok ? 'CSS COPIED' : 'CLIPBOARD BLOCKED'))
+  }
+
+  const copyJson = () => {
+    const payload = pin.kind === 'swatch' ? swatchCardJsonSnippet(pin.json) : JSON.stringify(pin.json, null, 2)
+    void copyText(payload).then((ok) => {
+      if (pin.kind === 'swatch') showCopyFeedback(ok ? 'JSON COPIED' : 'CLIPBOARD BLOCKED')
+      else onCopy(ok ? 'JSON COPIED' : 'CLIPBOARD BLOCKED')
+    })
+  }
+
   return (
     <article
       className="pin"
@@ -94,26 +128,35 @@ const PinCardItem = memo(function PinCardItem({ pin, onRemove, onNote, onCopy }:
         <button
           type="button"
           className="pin-action"
-          aria-label={`Copy CSS for ${pin.title}`}
-          onClick={() => {
-            void copyText(pin.css).then((ok) => onCopy(ok ? 'CSS COPIED' : 'CLIPBOARD BLOCKED'))
-          }}
+          aria-label={
+            pin.kind === 'swatch'
+              ? `Copy :root CSS snippet for ${pin.title}`
+              : `Copy CSS for ${pin.title}`
+          }
+          title={pin.kind === 'swatch' ? 'Copy this palette as a :root CSS block' : 'Copy card CSS'}
+          onClick={copyCss}
         >
           CSS
         </button>
         <button
           type="button"
           className="pin-action"
-          aria-label={`Copy JSON for ${pin.title}`}
-          onClick={() => {
-            void copyText(JSON.stringify(pin.json, null, 2)).then((ok) =>
-              onCopy(ok ? 'JSON COPIED' : 'CLIPBOARD BLOCKED'),
-            )
-          }}
+          aria-label={
+            pin.kind === 'swatch'
+              ? `Copy JSON snippet for ${pin.title}`
+              : `Copy JSON for ${pin.title}`
+          }
+          title={pin.kind === 'swatch' ? 'Copy this palette as a JSON snippet' : 'Copy card JSON'}
+          onClick={copyJson}
         >
           JSON
         </button>
       </div>
+      {pin.kind === 'swatch' && copyFeedback ? (
+        <span className="pin-copy-feedback mono" role="status" aria-live="polite">
+          {copyFeedback}
+        </span>
+      ) : null}
     </article>
   )
 })
