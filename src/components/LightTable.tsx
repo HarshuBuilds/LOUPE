@@ -47,6 +47,7 @@ import {
   exportScrubbed,
 } from '../lib/cards'
 import { activePresetId, presetPatch } from '../lib/lensPresets'
+import { ELA_ANOMALY_MAX_REGIONS, findElaAnomalyRegions } from '../lib/elaAnomaly'
 import { samplePointFromPointer } from '../lib/compareSpecimens'
 import type { SamplePoint } from '../lib/compareSpecimens'
 import { sound } from '../lib/soundEngine'
@@ -185,6 +186,13 @@ export default function LightTable({
   const showInspector = needsSobel
 
   const ordered = useMemo(() => [...lenses].sort((a, b) => a.z - b.z || a.id.localeCompare(b.id)), [lenses])
+  const elaAnomalies = useMemo(
+    () =>
+      layers.ela
+        ? findElaAnomalyRegions(layers.ela.raw, specimen.w, specimen.h, ELA_ANOMALY_MAX_REGIONS)
+        : [],
+    [layers.ela, specimen.w, specimen.h],
+  )
 
   /* ----------------------------------------------------------- layout --- */
   useEffect(() => {
@@ -1230,6 +1238,7 @@ export default function LightTable({
                     viewport={{ width: layout.width, height: layout.height }}
                     palette={palettes[lens.id] ?? []}
                     probe={probes[lens.id]}
+                    elaAnomalies={lens.type === 'ela' ? elaAnomalies : undefined}
                     onMove={(nx, ny) => onLensMove(lens.id, nx, ny)}
                     onParam={(patch) => onLensParam(lens.id, patch)}
                     onActivate={() => onLensActivate(lens.id)}

@@ -17,6 +17,8 @@ import {
 import type { SwatchFormat } from '../lib/swatchCopy'
 import { COLOR_VISION_MODES, simulatePalette } from '../lib/colorBlind'
 import type { ColorVisionMode } from '../lib/colorBlind'
+import { formatElaAnomalyReadout } from '../lib/elaAnomaly'
+import type { ElaAnomalyRegion } from '../lib/elaAnomaly'
 import type { LensState, PaletteColor } from '../lib/types'
 
 const TAU = Math.PI * 2
@@ -39,6 +41,7 @@ interface Props {
   viewport: { width: number; height: number }
   palette: PaletteColor[]
   probe?: LensProbe
+  elaAnomalies?: ElaAnomalyRegion[]
   onMove: (nx: number, ny: number) => void
   onParam: (patch: Partial<LensState>) => void
   onActivate: () => void
@@ -73,6 +76,7 @@ export default function OpticalLens({
   viewport,
   palette,
   probe,
+  elaAnomalies,
   onMove,
   onParam,
   onActivate,
@@ -376,6 +380,25 @@ export default function OpticalLens({
             </span>
           ))
         : null}
+
+      {lens.type === 'ela' && elaAnomalies && elaAnomalies.length > 0 ? (
+        <div
+          className="ela-anomalies"
+          data-nodrag
+          role="status"
+          aria-label="Top ELA anomaly regions"
+          title="Hottest ELA cells ranked against the image median"
+        >
+          <span className="ela-anomalies-head mono">
+            TOP ELA REGION{elaAnomalies.length > 1 ? 'S' : ''}
+          </span>
+          {formatElaAnomalyReadout(elaAnomalies).map((line) => (
+            <span key={line} className="ela-anomaly-line mono">
+              {line}
+            </span>
+          ))}
+        </div>
+      ) : null}
 
       {lens.type === 'chroma' && probe ? (
         <div className="lens-probe" data-nodrag>
