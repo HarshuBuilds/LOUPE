@@ -41,6 +41,17 @@ is a React + TypeScript + Vite single-page site.
   The original photograph stays on the left of the divider and the active
   optical overlay is clipped to the right. Drag the divider with a pointer or
   focus it and use the arrow keys, `Home` and `End` to compare the two sides.
+- Press `S` or use the `COMPARE` dock toggle to open a side-by-side comparison
+  panel beside the active specimen. A selector picks any other specimen as the
+  companion plate, the layout stacks vertically on narrow screens, and a synced
+  pointer readout maps the same normalized position onto pixel coordinates for
+  both plates. Companion selection and fallback live in the pure
+  `src/lib/compareSpecimens.ts` helper.
+- The top bar `Reset workspace` control uses inline confirmation: the first
+  press changes the label to `Confirm reset?`, and the second clears pinned
+  cards from `localStorage`, uploaded slides from IndexedDB, mounted lenses and
+  the URL hash, returning to the default lab specimen and theme. Waiting three
+  seconds disarms the control.
 - The top bar shows a compact lab telemetry readout with the source → working
   canvas dimensions in `px` and the last decode / ELA processing time in `ms`.
 - Printing uses a dedicated print stylesheet: dock, tray, header, stage and
@@ -51,8 +62,8 @@ is a React + TypeScript + Vite single-page site.
 
 | Key | Lens | What it does |
 | --- | --- | --- |
-| A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a 50–98 slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. Choosing another quality recomputes the ELA layer cleanly. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). |
-| B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. Inside the glass, a compact pairwise WCAG contrast matrix lists the strongest colour pairs with their ratio and an `AAA` / `AA` / `Fail` badge. Each palette swatch copies its HEX value in one click, and the adjacent `OK` button copies its OKLCH value, with inline copied feedback and accessible `aria-label`s. |
+| A | FORENSICS (ELA) | Error Level Analysis. Re-encodes the image at the chosen JPEG quality (presets Q75, Q85, Q92, Q95 plus a 50–98 slider, default Q75), maps the per-pixel difference and reports region delta, p99 and anomaly ratio. Choosing another quality recomputes the ELA layer cleanly. The active quality is shown on the report card and in the exported JSON (`ela.quality`). A credits box from `credits.json` gives a ground-truth splice check; uploaded images use an ELA heuristic (region delta against image median, p99 and boundary contrast). A compact `TOP ELA REGION` readout inside the lens lists the hottest separated regions with normalized position, bounding box, delta score and ratio against the image median, backed by the pure `src/lib/elaAnomaly.ts` helper. |
+| B | CHROMA | Chromatic Harvester. Samples the pixels inside the lens, clusters them and shows the dominant colours with WCAG contrast. Inside the glass, a compact pairwise WCAG contrast matrix lists the strongest colour pairs with their ratio and an `AAA` / `AA` / `Fail` badge. Each palette swatch copies its HEX value in one click, and the adjacent `OK` button copies its OKLCH value, with inline copied feedback and accessible `aria-label`s. A compact `N / P / D / T` toggle previews the palette under Normal, Protanopia, Deuteranopia or Tritanopia colour-vision simulation; swatches and contrast badges update together using the pure `src/lib/colorBlind.ts` matrices. |
 | C | DITHER | Dither stamp. Renders the region with a chosen algorithm (Bayer or Atkinson) and tone/level preset (shadow, mid, highlight), with an adjustable threshold and dot scale, and exports it. Algorithm and tone preset controls sit in the lens chrome as labelled buttons with `aria-pressed` state and a live `ALGORITHM · THR` readout; the wheel still scrubs the threshold and Alt + wheel changes dot scale. |
 | D | EXIF X-RAY (Sobel) | Sobel edge map for checking detail, with Soft / Standard / Crisp edge-threshold presets (`96` / `128` / `160`) in the lens chrome, `aria-pressed` state and a live `X-RAY · PRESET · THR` readout. Mounting it also opens the metadata summary inspector, and its action exports a metadata scrub at native resolution. |
 
@@ -139,7 +150,12 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   records, quoted fields, doubled quotes, and spreadsheet formula prefixes
   neutralised with a leading apostrophe. The exporter is the pure
   `src/lib/reportCsv.ts` helper.
-- Cards restored from storage still download as PNG and copy CSS/JSON.
+- Cards restored from storage still download as PNG and copy CSS/JSON. On
+  individual Chromatic Harvester swatch cards, the `CSS` action copies a
+  single-palette `:root` custom-property block and the `JSON` action copies a
+  structured `loupe.swatch.palette` snippet, each with inline `CSS COPIED` /
+  `JSON COPIED` feedback. The pure formatters live in
+  `src/lib/swatchSnippet.ts`.
 - Report card JSON (`loupe.report.v1`) includes the specimen name and native
   dimensions, lens type, normalised coordinates and aperture, ELA gain, region
   delta and p99, and the verdict with overlap and whether it came from the ELA
@@ -176,6 +192,7 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | `R` | Clear all mounted lenses |
 | `T` | Toggle darkroom / daylight theme |
 | `V` | Toggle split-wipe comparison of original and optics |
+| `S` | Toggle side-by-side specimen comparison |
 | `[` / `]` | Previous / next slide |
 | `[` / `]` (lens focused) | Rotate the bezel |
 | `↑` `↓` `←` `→` | Nudge the active lens, clamped to the plate |
@@ -199,8 +216,9 @@ and `]` rotate that lens's bezel instead of changing slides. `P` pins the active
 selected lens reading directly to the pinboard (Chromatic swatch or ELA report)
 and is ignored in inputs and open dialogs. `R` or the subtle `CLEAR` dock action
 removes every mounted lens from the current slide. `T` toggles between the
-darkroom and daylight themes, and `V` toggles split-wipe comparison mode; both
-shortcuts are ignored in inputs and while a modal dialog is open.
+darkroom and daylight themes, `V` toggles split-wipe comparison mode, and `S`
+toggles the side-by-side specimen comparison panel; all three shortcuts are
+ignored in inputs and while a modal dialog is open.
 
 ## URL hash deep-linking
 
@@ -235,24 +253,29 @@ npm run dev       # start the Vite dev server on http://localhost:3000
 npm run build     # typecheck (tsc --noEmit) and build the production bundle
 npm run lint      # lint TypeScript and React sources with ESLint
 npm test          # run the unit tests with node --test
+npm run check     # tsc --noEmit, lint, unit tests and the production build
 npm run test:e2e  # run the optional Playwright smoke tests (see below)
 npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 180 unit tests with `node --test` across image size parsing,
+`npm test` runs 215 unit tests with `node --test` across image size parsing,
 compound geometry, optics core maths, upload storage, report JSON, theme token
 contrast, metadata, request guards, pinboard bulk exports, pinboard JSON bundle
 import validation, pinboard search and lens-type filters, pinboard sort
 helpers, pin notes persistence and search inclusion, standalone HTML report
 generation and XSS escaping, RFC-4180 CSV escaping and formula neutralisation,
 optical lens presets, split-wipe clamping, pairwise WCAG contrast matrix
-badges, lab telemetry formatting, URL hash parsing, ELA quality clamping, lens
-nudge clamping, Sobel threshold/preset helpers, HEX/OKLCH swatch copy
-formatting and upload/drop validation.
+badges, side-by-side compare selection and pointer mapping, colour-blindness
+simulation math, single-palette CSS/JSON snippet formatters, ELA anomaly region
+formatting and detection, workspace reset helpers, lab telemetry formatting,
+URL hash parsing, ELA quality clamping, lens nudge clamping, Sobel
+threshold/preset helpers, HEX/OKLCH swatch copy formatting and upload/drop
+validation.
 
-GitHub Actions runs `npm run build`, `npm run lint` and `npm test` on Node 24
-for every push to `main` and every pull request.
+GitHub Actions runs `npm run check` on Node 24 for every push to `main` and
+every pull request. That single script runs `tsc --noEmit`, lint, unit tests and
+the production build in order.
 
 ## Browser smoke tests
 
