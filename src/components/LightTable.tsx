@@ -47,6 +47,8 @@ import {
   exportScrubbed,
 } from '../lib/cards'
 import { activePresetId, presetPatch } from '../lib/lensPresets'
+import { samplePointFromPointer } from '../lib/compareSpecimens'
+import type { SamplePoint } from '../lib/compareSpecimens'
 import { sound } from '../lib/soundEngine'
 import type {
   DitherOptions,
@@ -87,6 +89,8 @@ interface Props {
   onLensClose: (id: string) => void
   onEject: (pin: PinCard) => void
   onNotice: (message: string) => void
+  /** Shared pointer sample for the side-by-side comparison readout. */
+  onPointerSample?: (point: SamplePoint | null) => void
 }
 
 interface Frame {
@@ -146,6 +150,7 @@ export default function LightTable({
   onLensClose,
   onEject,
   onNotice,
+  onPointerSample,
 }: Props) {
   const stageRef = useRef<HTMLElement | null>(null)
   const frameRef = useRef<HTMLDivElement | null>(null)
@@ -1196,6 +1201,19 @@ export default function LightTable({
             ref={frameRef}
             className={`photo-frame${splitWipe ? ' is-split' : ''}`}
             style={frameStyle}
+            onPointerMove={
+              onPointerSample
+                ? (event) => {
+                    const point = samplePointFromPointer(
+                      event.clientX,
+                      event.clientY,
+                      event.currentTarget.getBoundingClientRect(),
+                    )
+                    if (point) onPointerSample(point)
+                  }
+                : undefined
+            }
+            onPointerLeave={onPointerSample ? () => onPointerSample(null) : undefined}
           >
             <canvas ref={baseRef} className="layer layer--base" />
             <canvas ref={overlayRef} className="layer layer--overlay" />

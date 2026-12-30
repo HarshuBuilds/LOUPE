@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import TopTelemetryBar from './components/TopTelemetryBar'
 import SlideTray from './components/SlideTray'
 import LightTable from './components/LightTable'
+import ComparePanel from './components/ComparePanel'
 import LensDock from './components/LensDock'
 import Pinboard from './components/Pinboard'
 import ShortcutSheet from './components/ShortcutSheet'
@@ -18,6 +19,8 @@ import {
 import { sound } from './lib/soundEngine'
 import { createRequestGuard, isStaleResult } from './lib/requestGuard'
 import { SPLIT_DEFAULT, clampSplitPosition } from './lib/splitWipe'
+import { resolveCompanionId } from './lib/compareSpecimens'
+import type { SamplePoint } from './lib/compareSpecimens'
 import { parseUrlHash, serializeUrlHash } from './lib/urlHash'
 import type { LensState, LensType, PinCard, Specimen, SpliceBox, ThemeName } from './lib/types'
 
@@ -124,6 +127,9 @@ export default function App() {
   const [helpOpen, setHelpOpen] = useState(false)
   const [splitWipe, setSplitWipe] = useState(false)
   const [splitPos, setSplitPos] = useState(SPLIT_DEFAULT)
+  const [compareOn, setCompareOn] = useState(false)
+  const [compareId, setCompareId] = useState<string | null>(null)
+  const [samplePoint, setSamplePoint] = useState<SamplePoint | null>(null)
   const [elaTimings, setElaTimings] = useState<Record<string, number>>({})
 
   const studioRef = useRef<HTMLDivElement | null>(null)
@@ -135,6 +141,11 @@ export default function App() {
 
   const specimens = useMemo(() => [...uploads, ...bundled], [uploads, bundled])
   const active = specimens.find((specimen) => specimen.id === activeId) ?? specimens[0] ?? null
+  const companion = useMemo(() => {
+    const id = resolveCompanionId(specimens, active?.id, compareId)
+    return id ? specimens.find((specimen) => specimen.id === id) ?? null : null
+  }, [specimens, active?.id, compareId])
+  const compareActive = compareOn && Boolean(companion)
   const shareUrl = useMemo(() => {
     if (typeof window === 'undefined') return ''
     const hash = serializeUrlHash({ specimenId: active?.id ?? activeId, theme })
@@ -296,6 +307,22 @@ export default function App() {
     showNotice(next ? 'SPLIT WIPE ON · DRAG OR USE ARROW KEYS' : 'SPLIT WIPE OFF')
   }, [splitWipe, showNotice])
 
+  const toggleCompare = useCallback(() => {
+    setCompareOn((prev) => !prev)
+    setSamplePoint(null)
+    sound.click()
+  }, [])
+
+  const selectCompanion = useCallback((id: string) => {
+    setCompareId(id)
+    setSamplePoint(null)
+    sound.click()
+  }, [])
+
+  const samplePointer = useCallback((point: SamplePoint | null) => {
+    setSamplePoint(point)
+  }, [])
+
   const toggleLens = useCallback((type: LensType) => {
     sound.click()
     setLenses((prev) => {
@@ -347,6 +374,7 @@ export default function App() {
       setBusyUpload(false)
       setActiveId(id)
       setActiveLensId(null)
+      setSamplePoint(null)
       // The forensic slide opens composed; every other slide starts as a
       // clean table so the operator mounts the optics they want.
       setLenses(startingLenses(target))
@@ -601,37 +629,50 @@ export default function App() {
           setColdOpen(false)
         }}
       >
-        {active ? (
-          <LightTable
-            specimen={active}
-            lenses={lenses}
-            selectedLensId={selectedLensId}
-            theme={theme}
-            coldOpen={coldOpen && Boolean(active.forensic)}
-            splitWipe={splitWipe}
-            splitPos={splitPos}
-            onSplitPos={moveSplitPos}
-            onElaTiming={recordElaTiming}
-            onLensMove={moveLens}
-            onLensParam={patchLens}
-            onLensActivate={promoteLens}
-            onLensClose={removeLens}
-            onEject={addPin}
-            onNotice={showNotice}
-          />
-        ) : (
-          <section className="stage stage--empty" role="main">
-            <div className="boot">
-              <span className="boot-mark">LOUPE</span>
-              <span className="engraved">
-                {loading ? 'CALIBRATING OPTICS · READING SPECIMENS' : 'NO SPECIMEN MOUNTED'}
-              </span>
-              <span className="boot-bar" aria-hidden="true">
-                <span />
-              </span>
-            </div>
-          </section>
-        )}
+        <div className={`stage-cluster${compareActive ? ' has-compare' : ''}`}>
+          {active ? (
+            <LightTable
+              specimen={active}
+              lenses={lenses}
+              selectedLensId={selectedLensId}
+              theme={theme}
+              coldOpen={coldOpen && Boolean(active.forensic)}
+              splitWipe={splitWipe}
+              splitPos={splitPos}
+              onSplitPos={moveSplitPos}
+              onElaTiming={recordElaTiming}
+              onLensMove={moveLens}
+              onLensParam={patchLens}
+              onLensActivate={promoteLens}
+              onLensClose={removeLens}
+              onEject={addPin}
+              onNotice={showNotice}
+              onPointerSample={compareActive ? samplePointer : undefined}
+            />
+          ) : (
+            <section className="stage stage--empty" role="main">
+              <div className="boot">
+                <span className="boot-mark">LOUPE</span>
+                <span className="engraved">
+                  {loading ? 'CALIBRATING OPTICS · READING SPECIMENS' : 'NO SPECIMEN MOUNTED'}
+                </span>
+                <span className="boot-bar" aria-hidden="true">
+                  <span />
+                </span>
+              </div>
+            </section>
+          )}
+          {active && companion && compareActive ? (
+            <ComparePanel
+              active={active}
+              companion={companion}
+              specimens={specimens}
+              pointer={samplePoint}
+              onSelect={selectCompanion}
+              onPointer={samplePointer}
+            />
+          ) : null}
+        </div>
       </ErrorBoundary>
 
       <LensDock
@@ -640,6 +681,9 @@ export default function App() {
         onClear={clearLenses}
         splitWipe={splitWipe}
         onToggleSplit={toggleSplitWipe}
+        compareOn={compareActive}
+        compareDisabled={!companion}
+        onToggleCompare={toggleCompare}
       />
 
       <ErrorBoundary label="PINBOARD" className="pinboard">

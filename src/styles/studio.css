@@ -554,6 +554,25 @@ html[data-theme='daylight'] .dropzone-error {
 
 /* ============================================================= stage === */
 
+.stage-cluster {
+  grid-area: stage;
+  min-width: 0;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  overflow: hidden;
+}
+
+.stage-cluster.has-compare {
+  grid-template-columns: minmax(0, 1.45fr) minmax(240px, 1fr);
+}
+
+.stage-cluster > .stage {
+  grid-area: auto;
+  min-width: 0;
+  min-height: 0;
+}
+
 .stage {
   grid-area: stage;
   position: relative;
@@ -1830,6 +1849,122 @@ html[data-theme='daylight'] .dock-hint {
   background: rgba(255, 255, 255, 0.55);
 }
 
+/* ====================================================== compare panel === */
+
+.compare-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  min-height: 0;
+  padding: 14px 14px 104px;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.compare-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.compare-select {
+  min-width: 0;
+  max-width: 62%;
+  padding: 4px 6px;
+  font-family: var(--mono);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.compare-select:hover {
+  border-color: var(--border-hi);
+}
+
+.compare-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 8px;
+  color: var(--muted);
+}
+
+.compare-meta-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.compare-frame {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 8px;
+  background: var(--desk);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.compare-canvas-wrap {
+  position: relative;
+  display: flex;
+  max-width: 100%;
+  max-height: 100%;
+  line-height: 0;
+}
+
+.compare-preview {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  width: auto;
+  height: auto;
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: crosshair;
+  touch-action: none;
+}
+
+.compare-marker {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--accent);
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.65);
+  pointer-events: none;
+}
+
+.compare-readout {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+}
+
+.compare-readout-head {
+  color: var(--amber);
+}
+
 /* ========================================================== pinboard === */
 
 .pinboard {
@@ -2386,6 +2521,28 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   }
 }
 
+/* Narrow stage: the comparison plate stacks under the light table, so both
+   photographs keep their width instead of squeezing into two thin columns. */
+@media (max-width: 1100px) {
+  .stage-cluster.has-compare {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) minmax(150px, 36%);
+  }
+
+  .compare-panel {
+    padding: 10px 12px 12px;
+    gap: 6px;
+    border-left: none;
+    border-top: 1px solid var(--border);
+  }
+
+  .compare-readout {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+}
+
 /* Panel / tablet width: the fixed rails cannot share a row with the photo, so
    stack them. The darkroom still reads; it just becomes a vertical layout. */
 @media (max-width: 900px) {
@@ -2417,6 +2574,14 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   .stage {
     min-height: 0;
     padding: 14px 12px 92px;
+  }
+
+  .stage-cluster.has-compare {
+    grid-template-rows: minmax(0, 1fr) minmax(170px, 42%);
+  }
+
+  .compare-panel {
+    padding-bottom: 82px;
   }
 
   .dock {

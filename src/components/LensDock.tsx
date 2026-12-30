@@ -18,9 +18,21 @@ interface Props {
   onClear: () => void
   splitWipe: boolean
   onToggleSplit: () => void
+  compareOn: boolean
+  compareDisabled?: boolean
+  onToggleCompare: () => void
 }
 
-export default function LensDock({ active, onToggle, onClear, splitWipe, onToggleSplit }: Props) {
+export default function LensDock({
+  active,
+  onToggle,
+  onClear,
+  splitWipe,
+  onToggleSplit,
+  compareOn,
+  compareDisabled = false,
+  onToggleCompare,
+}: Props) {
   return (
     <div className="dock" role="toolbar" aria-label="Optical instrument dock">
       <div className="dock-body">
@@ -83,9 +95,32 @@ export default function LensDock({ active, onToggle, onClear, splitWipe, onToggl
           </span>
           <span className="dock-led" aria-hidden="true" />
         </button>
+        <button
+          type="button"
+          className={`dock-btn dock-btn--compare ${compareOn ? 'is-on' : ''}`}
+          aria-label="Side-by-side specimen comparison (S)"
+          aria-pressed={compareOn}
+          aria-keyshortcuts="S"
+          title={
+            compareDisabled
+              ? 'Compare needs a second specimen in the tray'
+              : 'Compare the active specimen with another · shortcut S'
+          }
+          disabled={compareDisabled}
+          onClick={onToggleCompare}
+        >
+          <span className="dock-glyph" aria-hidden="true">
+            ⧉
+          </span>
+          <span className="dock-text">
+            <span className="dock-code mono">S</span>
+            <span className="dock-name engraved">COMPARE</span>
+          </span>
+          <span className="dock-led" aria-hidden="true" />
+        </button>
       </div>
       <div className="dock-hint mono">
-        DRAG RING · WHEEL APERTURE · SHIFT PARAM · ALT DOTS · V WIPE · ? KEYS
+        DRAG RING · WHEEL APERTURE · SHIFT PARAM · ALT DOTS · V WIPE · S COMPARE · ? KEYS
       </div>
     </div>
   )
