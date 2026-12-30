@@ -56,6 +56,7 @@
 .pin-undo-btn:focus-visible,
 .pin-undo-dismiss:focus-visible,
 .compare-select:focus-visible,
+.cvd-btn:focus-visible,
 .zip-btn:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;

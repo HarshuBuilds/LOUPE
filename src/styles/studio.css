@@ -1260,6 +1260,51 @@ html[data-theme='daylight'] .probe-line {
   color: rgba(23, 24, 26, 0.88);
 }
 
+/* Compact colour-vision simulation toggle inside the Chromatic lens. */
+.cvd-toggle {
+  position: absolute;
+  left: 50%;
+  top: 1.5%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 1px;
+  padding: 1px;
+  background: rgba(5, 6, 8, 0.86);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 3px;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.55);
+  pointer-events: auto;
+  z-index: 6;
+}
+
+.cvd-btn {
+  padding: 1px 3px;
+  font-size: 6px;
+  line-height: 1.2;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.cvd-btn:hover {
+  color: var(--ink);
+  border-color: var(--border-hi);
+}
+
+.cvd-btn.is-on {
+  color: #111214;
+  background: var(--amber);
+  border-color: var(--amber);
+}
+
+html[data-theme='daylight'] .cvd-toggle {
+  background: rgba(248, 246, 241, 0.94);
+  border-color: rgba(0, 0, 0, 0.2);
+}
+
 /* Compact pairwise WCAG contrast badge list inside the Chromatic lens. */
 .contrast-pairs {
   position: absolute;

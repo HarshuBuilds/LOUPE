@@ -15,6 +15,8 @@ import {
   swatchValue,
 } from '../lib/swatchCopy'
 import type { SwatchFormat } from '../lib/swatchCopy'
+import { COLOR_VISION_MODES, simulatePalette } from '../lib/colorBlind'
+import type { ColorVisionMode } from '../lib/colorBlind'
 import type { LensState, PaletteColor } from '../lib/types'
 
 const TAU = Math.PI * 2
@@ -81,9 +83,14 @@ export default function OpticalLens({
   const dragRef = useRef<{ px: number; py: number; nx: number; ny: number } | null>(null)
   const copyTimerRef = useRef<number | null>(null)
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
+  const [visionMode, setVisionMode] = useState<ColorVisionMode>('normal')
+  const viewPalette = useMemo(
+    () => (lens.type === 'chroma' ? simulatePalette(palette, visionMode) : palette),
+    [lens.type, palette, visionMode],
+  )
   const contrastPairs = useMemo(
-    () => (lens.type === 'chroma' ? topContrastPairs(palette, 3) : []),
-    [lens.type, palette],
+    () => (lens.type === 'chroma' ? topContrastPairs(viewPalette, 3) : []),
+    [lens.type, viewPalette],
   )
 
   useEffect(
@@ -286,8 +293,34 @@ export default function OpticalLens({
       <div className="lens-glass" aria-hidden="true" />
       <div className="lens-reticle" aria-hidden="true" />
 
+      {lens.type === 'chroma' ? (
+        <div
+          className="cvd-toggle"
+          role="group"
+          aria-label="Colour vision simulation"
+          data-nodrag
+        >
+          {COLOR_VISION_MODES.map((option) => (
+            <button
+              key={option.id}
+              type="button"
+              className={`cvd-btn mono${visionMode === option.id ? ' is-on' : ''}`}
+              aria-pressed={visionMode === option.id}
+              aria-label={`Colour vision simulation: ${option.label}`}
+              title={`Preview palette as ${option.label}`}
+              onClick={(event) => {
+                event.stopPropagation()
+                setVisionMode(option.id)
+              }}
+            >
+              {option.short}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
       {lens.type === 'chroma'
-        ? palette.map((colour, i) => (
+        ? viewPalette.map((colour, i) => (
             <span
               key={`${colour.hex}-${i}`}
               className="hex-pip"
@@ -328,7 +361,7 @@ export default function OpticalLens({
       ) : null}
 
       {lens.type === 'chroma'
-        ? palette.map((colour, i) => (
+        ? viewPalette.map((colour, i) => (
             <span
               key={`node-${colour.hex}-${i}`}
               className="sample-node"
