@@ -432,6 +432,13 @@ export default function App() {
         return
       }
 
+      if (event.key.toLowerCase() === 's') {
+        if (!companion) return
+        event.preventDefault()
+        toggleCompare()
+        return
+      }
+
       const mount: Record<string, LensType> = { a: 'ela', b: 'chroma', c: 'dither', d: 'sobel' }
       const type = mount[event.key.toLowerCase()]
       if (type) {
@@ -442,7 +449,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleTheme, toggleLens])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleCompare, companion, toggleTheme, toggleLens])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
