@@ -59,7 +59,7 @@ const toSrgbByte = (value: number) => {
 
 /** Simulate one colour under a colour-vision mode. Normal returns it unchanged. */
 export function simulateColor(r: number, g: number, b: number, mode: ColorVisionMode): RgbColor {
-  if (mode === 'normal') return { r, g, b }
+  if (mode === 'normal') return { r: clampByte(r), g: clampByte(g), b: clampByte(b) }
   const matrix = SIMULATION_MATRICES[mode]
   const lr = toLinear(r)
   const lg = toLinear(g)
