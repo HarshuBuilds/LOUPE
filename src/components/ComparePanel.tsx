@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import type { PointerEvent as ReactPointerEvent } from 'react'
 import {
   companionCandidates,
@@ -6,6 +6,12 @@ import {
   samplePointFromPointer,
 } from '../lib/compareSpecimens'
 import type { SamplePoint } from '../lib/compareSpecimens'
+import {
+  COMPARE_ZOOM_PRESETS,
+  compareZoomFrame,
+  reticleReading,
+} from '../lib/compareZoom'
+import type { CompareSize, CompareZoomId } from '../lib/compareZoom'
 import type { Specimen } from '../lib/types'
 
 interface Props {
@@ -13,9 +19,13 @@ interface Props {
   companion: Specimen
   specimens: Specimen[]
   pointer: SamplePoint | null
+  zoom: CompareZoomId
+  onZoom: (zoom: CompareZoomId) => void
   onSelect: (id: string) => void
   onPointer: (point: SamplePoint | null) => void
 }
+
+const EMPTY_VIEWPORT: CompareSize = { width: 0, height: 0 }
 
 /**
  * Second specimen plate shown beside the light table. The selector offers
@@ -27,14 +37,36 @@ export default function ComparePanel({
   companion,
   specimens,
   pointer,
+  zoom,
+  onZoom,
   onSelect,
   onPointer,
 }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const viewportRef = useRef<HTMLDivElement | null>(null)
+  const [viewport, setViewport] = useState<CompareSize>(EMPTY_VIEWPORT)
   const candidates = useMemo(
     () => companionCandidates(specimens, active.id),
     [specimens, active.id],
   )
+
+  useEffect(() => {
+    const element = viewportRef.current
+    if (!element) return
+    const measure = () => {
+      const rect = element.getBoundingClientRect()
+      setViewport((prev) =>
+        prev.width === rect.width && prev.height === rect.height
+          ? prev
+          : { width: rect.width, height: rect.height },
+      )
+    }
+    measure()
+    if (typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(measure)
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
 
   useEffect(() => {
     const canvas = canvasRef.current
@@ -53,8 +85,16 @@ export default function ComparePanel({
     if (point) onPointer(point)
   }
 
+  const companionFrame = compareZoomFrame(zoom, { w: companion.w, h: companion.h }, viewport)
+  const activeFrame = compareZoomFrame(zoom, { w: active.w, h: active.h }, viewport)
+  const companionReticle = reticleReading(pointer, companionFrame, companion)
+  const activeReticle = reticleReading(pointer, activeFrame, active)
   const activePx = pixelAtSample(pointer, active)
   const companionPx = pixelAtSample(pointer, companion)
+  const zoomedStyle =
+    companionFrame.width > 0 && companionFrame.height > 0
+      ? { width: companionFrame.width, height: companionFrame.height }
+      : undefined
 
   return (
     <aside className="compare-panel" aria-label="Side-by-side specimen comparison">
@@ -82,40 +122,74 @@ export default function ComparePanel({
         </span>
       </div>
 
+      <div className="compare-zoom" role="group" aria-label="Compare zoom preset">
+        {COMPARE_ZOOM_PRESETS.map((preset) => {
+          const selected = preset.id === zoom
+          return (
+            <button
+              key={preset.id}
+              type="button"
+              className={`compare-zoom-btn mono${selected ? ' is-on' : ''}`}
+              aria-pressed={selected}
+              aria-label={`Compare zoom ${preset.label}`}
+              title={`Set compare zoom to ${preset.label}`}
+              onClick={() => onZoom(preset.id)}
+            >
+              {preset.label}
+            </button>
+          )
+        })}
+      </div>
+
       <div className="compare-frame">
-        <div className="compare-canvas-wrap">
-          <canvas
-            ref={canvasRef}
-            className="compare-preview"
-            onPointerMove={handlePointerMove}
-            onPointerLeave={() => onPointer(null)}
-            aria-label={`Companion specimen preview: ${companion.filename}`}
-          />
-          {pointer ? (
-            <span
-              className="compare-marker"
-              style={{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%` }}
-              aria-hidden="true"
+        <div className="compare-viewport" ref={viewportRef}>
+          <div className="compare-canvas-wrap">
+            <canvas
+              ref={canvasRef}
+              className="compare-preview"
+              style={zoomedStyle}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={() => onPointer(null)}
+              aria-label={`Companion specimen preview: ${companion.filename}`}
             />
-          ) : null}
+            {pointer && companionReticle && companionFrame.width > 0 ? (
+              <span
+                className="compare-marker"
+                style={{ left: `${companionReticle.left}px`, top: `${companionReticle.top}px` }}
+                aria-hidden="true"
+              />
+            ) : pointer ? (
+              <span
+                className="compare-marker"
+                style={{ left: `${pointer.x * 100}%`, top: `${pointer.y * 100}%` }}
+                aria-hidden="true"
+              />
+            ) : null}
+          </div>
         </div>
       </div>
 
       <div className="compare-readout mono" role="status" aria-live="off">
-        {pointer && activePx && companionPx ? (
+        {pointer && activePx && companionPx && activeReticle && companionReticle ? (
           <>
             <span className="compare-readout-head">
-              SYNC X {Math.round(pointer.x * 100)}% · Y {Math.round(pointer.y * 100)}%
+              SYNC X {Math.round(pointer.x * 100)}% · Y {Math.round(pointer.y * 100)}% · ZOOM{' '}
+              {companionFrame.label}
             </span>
             <span>
-              ACTIVE {activePx.x},{activePx.y} PX
+              ACTIVE {activePx.x},{activePx.y} PX · NATIVE {activePx.nativeX},{activePx.nativeY}
             </span>
             <span>
-              COMPANION {companionPx.x},{companionPx.y} PX
+              COMPANION {companionPx.x},{companionPx.y} PX · NATIVE {companionPx.nativeX},
+              {companionPx.nativeY}
+            </span>
+            <span>
+              RETICLE {companionReticle.left},{companionReticle.top} PX · FRAME{' '}
+              {companionFrame.width}×{companionFrame.height}
             </span>
           </>
         ) : (
-          <span>HOVER EITHER PLATE FOR SYNCED COORDINATES</span>
+          <span>HOVER EITHER PLATE FOR SYNCED COORDINATES · ZOOM {companionFrame.label}</span>
         )}
       </div>
     </aside>

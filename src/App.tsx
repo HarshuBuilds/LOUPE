@@ -22,6 +22,8 @@ import { createRequestGuard, isStaleResult } from './lib/requestGuard'
 import { SPLIT_DEFAULT, clampSplitPosition } from './lib/splitWipe'
 import { resolveCompanionId } from './lib/compareSpecimens'
 import type { SamplePoint } from './lib/compareSpecimens'
+import { DEFAULT_COMPARE_ZOOM } from './lib/compareZoom'
+import type { CompareZoomId } from './lib/compareZoom'
 import { parseUrlHash, serializeUrlHash } from './lib/urlHash'
 import {
   DEFAULT_WORKSPACE_THEME,
@@ -136,6 +138,7 @@ export default function App() {
   const [splitPos, setSplitPos] = useState(SPLIT_DEFAULT)
   const [compareOn, setCompareOn] = useState(false)
   const [compareId, setCompareId] = useState<string | null>(null)
+  const [compareZoom, setCompareZoom] = useState<CompareZoomId>(DEFAULT_COMPARE_ZOOM)
   const [samplePoint, setSamplePoint] = useState<SamplePoint | null>(null)
   const [elaTimings, setElaTimings] = useState<Record<string, number>>({})
 
@@ -359,6 +362,7 @@ export default function App() {
     setSplitPos(SPLIT_DEFAULT)
     setCompareOn(false)
     setCompareId(null)
+    setCompareZoom(DEFAULT_COMPARE_ZOOM)
     setSamplePoint(null)
     setTheme(nextTheme)
     sound.click()
@@ -728,6 +732,8 @@ export default function App() {
               companion={companion}
               specimens={specimens}
               pointer={samplePoint}
+              zoom={compareZoom}
+              onZoom={setCompareZoom}
               onSelect={selectCompanion}
               onPointer={samplePointer}
             />
