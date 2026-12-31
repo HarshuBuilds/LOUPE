@@ -22,8 +22,9 @@ is a React + TypeScript + Vite single-page site.
   a search or chip yields no matches. Copy a card's CSS, export all cards as a
   ZIP, download all cards as one structured JSON bundle, import a previously
   exported LOUPE JSON bundle back onto the board, download a standalone HTML
-  report or an RFC-4180 CSV spreadsheet, or copy one consolidated `:root` CSS
-  custom-property block for every pinned card.
+  report, an RFC-4180 CSV spreadsheet or a GitHub-flavored Markdown lab
+  report, or copy one consolidated `:root` CSS custom-property block for every
+  pinned card.
 - The active specimen and theme are kept in the URL hash, so reloading the page
   or opening a shared link restores the same view. The top bar `Copy link`
   button copies the current deep-link URL with brief inline `Link copied`
@@ -45,15 +46,23 @@ is a React + TypeScript + Vite single-page site.
   panel beside the active specimen. A selector picks any other specimen as the
   companion plate, the layout stacks vertically on narrow screens, and a synced
   pointer readout maps the same normalized position onto pixel coordinates for
-  both plates. Companion selection and fallback live in the pure
-  `src/lib/compareSpecimens.ts` helper.
+  both plates. The panel offers `Fit`, `1×` and `2×` zoom presets; press `Z` to
+  cycle them while the panel is open. The reticle and readout stay synced at
+  every zoom level, showing the reticle position, frame size and native pixels
+  for both specimens. Companion selection and fallback live in the pure
+  `src/lib/compareSpecimens.ts` helper, and zoom framing and reticle mapping live
+  in the pure `src/lib/compareZoom.ts` helper.
 - The top bar `Reset workspace` control uses inline confirmation: the first
   press changes the label to `Confirm reset?`, and the second clears pinned
   cards from `localStorage`, uploaded slides from IndexedDB, mounted lenses and
   the URL hash, returning to the default lab specimen and theme. Waiting three
   seconds disarms the control.
 - The top bar shows a compact lab telemetry readout with the source → working
-  canvas dimensions in `px` and the last decode / ELA processing time in `ms`.
+  canvas dimensions in `px`, the last decode / ELA processing time in `ms`, and
+  a compact 16-bin luminance histogram for the active specimen. The histogram
+  bars scale to the largest bin and show shadow, midtone, highlight and total
+  clipped percentages (`SH` / `MID` / `HI` / `CLIP`), backed by the pure
+  `src/lib/luminanceHistogram.ts` helper.
 - Printing uses a dedicated print stylesheet: dock, tray, header, stage and
   card action buttons are hidden, and pinned report and swatch cards print as a
   clean two-column sheet with page-break-safe cards.
@@ -136,7 +145,7 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   uses pure helpers in `src/lib/pinboardSort.ts`.
 - Every card has an inline note field (`ADD NOTE`). Notes persist with the pin
   in `localStorage` (up to 500 characters), are included in pinboard text
-  search, and travel into JSON bundle, HTML report and CSV exports.
+  search, and travel into JSON bundle, HTML report, CSV and Markdown exports.
 - An empty pinboard explains how to pin a card with the `P` shortcut or a lens
   card button (`SWATCH` / `REPORT`). When search or filter chips match nothing,
   a one-click `RESET FILTERS` button clears the search and restores the `ALL`
@@ -150,6 +159,12 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   records, quoted fields, doubled quotes, and spreadsheet formula prefixes
   neutralised with a leading apostrophe. The exporter is the pure
   `src/lib/reportCsv.ts` helper.
+- `COPY MD` copies a GitHub-flavored Markdown lab report for every pinned card,
+  and `EXPORT MD` downloads it as a `.md` file. The report has a summary reading
+  table, one section per card with a detail table, operator note, CSS block and
+  structured JSON block. Table cells escape pipes, backslashes and line breaks,
+  and fenced blocks choose a longer backtick fence when the payload contains
+  backticks. The exporter is the pure `src/lib/reportMarkdown.ts` helper.
 - Cards restored from storage still download as PNG and copy CSS/JSON. On
   individual Chromatic Harvester swatch cards, the `CSS` action copies a
   single-palette `:root` custom-property block and the `JSON` action copies a
@@ -166,7 +181,10 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 
 - Uploaded local files join the bundled slides in the tray. Each upload is
   checked against the format, size (40 MB), edge (12,000 px) and total pixel
-  (80 MP) limits before it is mounted.
+  (80 MP) limits before it is mounted. Every slide in the tray shows compact
+  metadata badges for its image format, reduced aspect ratio (such as `4:3` or
+  `16:9`) and megapixel count, formatted by the pure
+  `src/lib/metadataBadges.ts` helper.
 - Up to five uploads can be mounted at once. When the tray is full, the upload
   control shows the limit and rejects another file with a status message;
   remove an uploaded slide to make room.
@@ -193,6 +211,7 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | `T` | Toggle darkroom / daylight theme |
 | `V` | Toggle split-wipe comparison of original and optics |
 | `S` | Toggle side-by-side specimen comparison |
+| `Z` | Cycle compare zoom (Fit → 1× → 2×) |
 | `[` / `]` | Previous / next slide |
 | `[` / `]` (lens focused) | Rotate the bezel |
 | `↑` `↓` `←` `→` | Nudge the active lens, clamped to the plate |
@@ -205,6 +224,13 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | `?` / `F1` | Open or close the shortcut sheet |
 | `Escape` | Close the shortcut sheet |
 
+The shortcut sheet renders from the pure `src/lib/shortcutCatalog.ts` catalog,
+which lists every app hotkey once with a display label and description. The
+catalog exports `auditShortcutCatalog`, which checks for duplicate bindings,
+repeated key labels, blank descriptions or labels, missing required hotkeys and
+unknown bindings; unit tests run the audit so the sheet cannot drift from the
+app bindings.
+
 The shortcut sheet is a modal dialog: focus stays inside it, and closing it
 returns focus to the control you used before. Slide shortcuts are ignored while
 typing in an input or while the shortcut sheet or another modal dialog is open.
@@ -216,9 +242,10 @@ and `]` rotate that lens's bezel instead of changing slides. `P` pins the active
 selected lens reading directly to the pinboard (Chromatic swatch or ELA report)
 and is ignored in inputs and open dialogs. `R` or the subtle `CLEAR` dock action
 removes every mounted lens from the current slide. `T` toggles between the
-darkroom and daylight themes, `V` toggles split-wipe comparison mode, and `S`
-toggles the side-by-side specimen comparison panel; all three shortcuts are
-ignored in inputs and while a modal dialog is open.
+darkroom and daylight themes, `V` toggles split-wipe comparison mode, `S`
+toggles the side-by-side specimen comparison panel, and `Z` cycles the compare
+zoom while that panel is open; all of these shortcuts are ignored in inputs and
+while a modal dialog is open.
 
 ## URL hash deep-linking
 
@@ -259,19 +286,21 @@ npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 215 unit tests with `node --test` across image size parsing,
+`npm test` runs 258 unit tests with `node --test` across image size parsing,
 compound geometry, optics core maths, upload storage, report JSON, theme token
 contrast, metadata, request guards, pinboard bulk exports, pinboard JSON bundle
 import validation, pinboard search and lens-type filters, pinboard sort
 helpers, pin notes persistence and search inclusion, standalone HTML report
 generation and XSS escaping, RFC-4180 CSV escaping and formula neutralisation,
-optical lens presets, split-wipe clamping, pairwise WCAG contrast matrix
-badges, side-by-side compare selection and pointer mapping, colour-blindness
-simulation math, single-palette CSS/JSON snippet formatters, ELA anomaly region
-formatting and detection, workspace reset helpers, lab telemetry formatting,
-URL hash parsing, ELA quality clamping, lens nudge clamping, Sobel
-threshold/preset helpers, HEX/OKLCH swatch copy formatting and upload/drop
-validation.
+GitHub-flavored Markdown report escaping and output, optical lens presets,
+split-wipe clamping, pairwise WCAG contrast matrix badges, side-by-side compare
+selection and pointer mapping, compare zoom presets and reticle math,
+colour-blindness simulation math, single-palette CSS/JSON snippet formatters,
+ELA anomaly region formatting and detection, luminance histogram tones and
+clipping edges, metadata badge formatting, shortcut catalog conflict and
+completeness auditing, workspace reset helpers, lab telemetry formatting, URL
+hash parsing, ELA quality clamping, lens nudge clamping, Sobel threshold/preset
+helpers, HEX/OKLCH swatch copy formatting and upload/drop validation.
 
 GitHub Actions runs `npm run check` on Node 24 for every push to `main` and
 every pull request. That single script runs `tsc --noEmit`, lint, unit tests and
@@ -283,10 +312,14 @@ the production build in order.
 covers app load, the shortcut sheet (`?`, `F1` and `Escape`), slide cycling with
 `[` and `]`, lens mounts with `A`–`D`, clearing lenses with `R`, the `P` pin
 shortcut, arrow-key lens nudging, ELA quality / Dither / Sobel preset controls,
-optical lens presets, split-wipe (`V`) and theme toggle (`T`), pinboard
-empty-state guidance and `RESET FILTERS`, inline notes / search / sorting, HTML
-and CSV export downloads, pinboard lens-type filter chips, the pinboard Undo
-banner, URL hash deep-linking, and pinboard persistence across reload.
+optical lens presets, split-wipe (`V`) and theme toggle (`T`), the compare panel
+(`S`) and zoom cycling (`Z`), the Chromatic `N` / `P` / `D` / `T`
+colour-blindness toggle, per-card CSS and JSON snippet copy, the ELA anomaly
+readout, pinboard empty-state guidance and `RESET FILTERS`, inline notes /
+search / sorting, HTML and CSV export downloads, Markdown `COPY MD` / `EXPORT
+MD` actions, the luminance histogram readout, the `Reset workspace` confirmation
+flow, pinboard lens-type filter chips, the pinboard Undo banner, URL hash
+deep-linking, and pinboard persistence across reload.
 
 Playwright is deliberately not a project dependency, so `npm ci`, build, lint
 and unit tests stay lightweight. Install it on demand and run the suite:
