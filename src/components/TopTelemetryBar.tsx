@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Specimen, ThemeName } from '../lib/types'
 import { copyText, formatBytes } from '../lib/cards'
 import { buildLabTelemetry } from '../lib/telemetry'
+import MiniHistogram from './MiniHistogram'
 
 interface Props {
   specimen: Specimen | null
@@ -119,6 +120,8 @@ export default function TopTelemetryBar({
               <span className="meta-key">EXPOSURE</span>
               <span className="meta-value mono">{exposure || 'NO EXIF'}</span>
             </span>
+            <span className="meta-sep" aria-hidden="true" />
+            <MiniHistogram lum={specimen.lum} />
             {specimen.gps ? (
               <>
                 <span className="meta-sep" aria-hidden="true" />

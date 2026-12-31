@@ -117,6 +117,42 @@
   overflow: hidden;
 }
 
+.meta-item--hist {
+  flex: none;
+}
+
+.mini-hist-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.mini-hist {
+  display: flex;
+  align-items: flex-end;
+  gap: 1px;
+  width: 66px;
+  height: 12px;
+  padding: 1px;
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.mini-hist-bar {
+  flex: 1;
+  min-height: 1px;
+  background: var(--amber);
+  opacity: 0.85;
+}
+
+.mini-hist-summary {
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
 .meta-key {
   font-size: 8px;
   letter-spacing: 0.14em;
