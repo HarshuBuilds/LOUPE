@@ -1,31 +1,11 @@
 import { useEffect, useRef } from 'react'
 import { createPortal } from 'react-dom'
+import { SHORTCUT_CATALOG } from '../lib/shortcutCatalog'
 
 interface Props {
   open: boolean
   onClose: () => void
 }
-
-const ROWS: Array<[string, string]> = [
-  ['A / B / C / D', 'Mount or remove a lens'],
-  ['P', 'Pin the active lens reading to the pinboard'],
-  ['R', 'Clear all mounted lenses'],
-  ['T', 'Toggle darkroom / daylight theme'],
-  ['V', 'Toggle split-wipe comparison of original and optics'],
-  ['S', 'Toggle side-by-side specimen comparison'],
-  ['Z', 'Cycle compare zoom (Fit → 1× → 2×)'],
-  ['[ / ]', 'Previous / next slide'],
-  ['[ / ] (lens focused)', 'Rotate the bezel'],
-  ['↑ ↓ ← →', 'Nudge the active lens, clamped to the plate'],
-  ['Shift + arrows', 'Nudge the active lens in coarse steps'],
-  ['Arrows (typing / dialog)', 'Ignored in inputs and while a dialog is open'],
-  ['+ / −', 'Open or close the aperture'],
-  ['Wheel', 'Aperture'],
-  ['Shift + wheel', 'Gain (forensics) · threshold (dither)'],
-  ['Alt + wheel', 'Dither dot scale'],
-  ['X', 'Close the focused lens'],
-  ['?', 'Open or close this sheet'],
-]
 
 /**
  * Shortcut reference, opened with `?` or the header button. Focus moves to the
@@ -109,10 +89,10 @@ export default function ShortcutSheet({ open, onClose }: Props) {
         </header>
 
         <dl className="sheet-list">
-          {ROWS.map(([keys, action]) => (
-            <div className="sheet-row" key={keys}>
-              <dt className="mono">{keys}</dt>
-              <dd>{action}</dd>
+          {SHORTCUT_CATALOG.map((entry) => (
+            <div className="sheet-row" key={entry.id}>
+              <dt className="mono">{entry.keys}</dt>
+              <dd>{entry.description}</dd>
             </div>
           ))}
         </dl>
