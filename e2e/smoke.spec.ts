@@ -381,3 +381,158 @@ test('lens presets apply and reset active lens parameters', async ({ page }) => 
   await page.getByRole('button', { name: /apply default lens preset/i }).click()
   await expect(sobel.locator('.lens-dither-state')).toContainText('X-RAY · STANDARD · THR 128')
 })
+
+test('S opens the compare panel and Z cycles the zoom presets', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await page.keyboard.press('s')
+
+  const panel = page.locator('.compare-panel')
+  await expect(panel).toBeVisible()
+  await expect(panel.locator('.compare-meta-name')).toBeVisible()
+
+  const fit = panel.getByRole('button', { name: /compare zoom fit/i })
+  const one = panel.getByRole('button', { name: /compare zoom 1×/i })
+  const two = panel.getByRole('button', { name: /compare zoom 2×/i })
+  await expect(fit).toHaveAttribute('aria-pressed', 'true')
+
+  await page.keyboard.press('z')
+  await expect(one).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.locator('.compare-readout')).toContainText('ZOOM 1×')
+
+  await page.keyboard.press('z')
+  await expect(two).toHaveAttribute('aria-pressed', 'true')
+  await expect(panel.locator('.compare-readout')).toContainText('ZOOM 2×')
+
+  await page.keyboard.press('z')
+  await expect(fit).toHaveAttribute('aria-pressed', 'true')
+
+  await panel.locator('.compare-preview').hover()
+  await expect(panel.locator('.compare-marker')).toBeVisible()
+  await expect(panel.locator('.compare-readout')).toContainText('RETICLE')
+})
+
+test('Chromatic lens N / P / D / T colour-blindness toggle updates pressed state', async ({
+  page,
+}) => {
+  await openCleanSecondSlide(page)
+  await page.keyboard.press('b')
+
+  const lens = page.locator('.lens--chroma')
+  await expect(lens).toBeVisible()
+  const buttons = lens.locator('.cvd-btn')
+  await expect(buttons).toHaveText(['N', 'P', 'D', 'T'])
+
+  const modes: Array<[string, string]> = [
+    ['Protanopia', 'P'],
+    ['Deuteranopia', 'D'],
+    ['Tritanopia', 'T'],
+    ['Normal', 'N'],
+  ]
+  for (const [label, short] of modes) {
+    const button = lens.getByRole('button', {
+      name: new RegExp(`colour vision simulation: ${label}`, 'i'),
+    })
+    await button.click()
+    await expect(button).toHaveAttribute('aria-pressed', 'true')
+    await expect(button).toHaveText(short)
+  }
+})
+
+test('per-card snippet copy buttons copy CSS and JSON with feedback', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await page.keyboard.press('b')
+  await page.locator('.lens-pill--action', { hasText: 'SWATCH' }).click()
+
+  const pin = page.locator('.pin').first()
+  await expect(pin).toBeVisible()
+
+  await pin.getByRole('button', { name: /copy :root css snippet/i }).click()
+  await expect(pin.locator('.pin-copy-feedback')).toHaveText('CSS COPIED')
+  const css = await page.evaluate(() => navigator.clipboard.readText())
+  expect(css).toContain(':root')
+  expect(css).toContain('--swatch-1')
+
+  await pin.getByRole('button', { name: /copy json snippet/i }).click()
+  await expect(pin.locator('.pin-copy-feedback')).toHaveText('JSON COPIED')
+  const json = await page.evaluate(() => navigator.clipboard.readText())
+  expect(json).toContain('loupe.swatch.palette')
+})
+
+test('ELA anomaly readout lists top regions in the forensics lens', async ({ page }) => {
+  await page.goto('/#specimen=03-forensic-edit.jpg&theme=darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('03-forensic-edit.jpg')
+
+  const anomalies = page.locator('.ela-anomalies')
+  await expect(anomalies).toBeVisible()
+  await expect(anomalies).toContainText('TOP ELA REGION')
+  const line = anomalies.locator('.ela-anomaly-line').first()
+  await expect(line).toBeVisible()
+  await expect(line).toContainText('Δ')
+  await expect(line).toContainText('×')
+})
+
+test('pinboard Markdown export downloads and COPY MD copies the report', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await pinSwatchAndReport(page)
+
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.locator('.pin-bulk-btn', { hasText: 'EXPORT MD' }).click(),
+  ])
+  expect(download.suggestedFilename()).toMatch(/^loupe-pinboard-\d{4}-\d{2}-\d{2}\.md$/)
+  await expect(page.locator('.notice')).toContainText('PINBOARD MARKDOWN EXPORTED')
+
+  await page.locator('.pin-bulk-btn', { hasText: 'COPY MD' }).click()
+  await expect(page.locator('.notice')).toContainText('MARKDOWN REPORT COPIED')
+  const markdown = await page.evaluate(() => navigator.clipboard.readText())
+  expect(markdown).toContain('# LOUPE — Pinboard lab report')
+  expect(markdown).toContain('| # | Kind | Lens |')
+})
+
+test('top bar shows a compact luminance histogram for the active specimen', async ({ page }) => {
+  await page.goto('/#specimen=02-color-study.jpg&theme=darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
+
+  const histogram = page.locator('.mini-hist')
+  await expect(histogram).toBeVisible()
+  await expect(histogram.locator('.mini-hist-bar')).toHaveCount(16)
+  await expect(page.locator('.meta-item--hist')).toContainText('LUMA')
+  const summary = page.locator('.mini-hist-summary')
+  await expect(summary).toContainText('SH ')
+  await expect(summary).toContainText('MID ')
+  await expect(summary).toContainText('HI ')
+  await expect(summary).toContainText('CLIP ')
+})
+
+test('Reset workspace confirm clears pins, lenses, theme and open panels', async ({ page }) => {
+  await page.goto('/#specimen=02-color-study.jpg&theme=daylight')
+  await page.evaluate(() => window.localStorage.removeItem('loupe.pins.v1'))
+  await page.reload()
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'daylight')
+
+  await page.keyboard.press('b')
+  await page.locator('.lens-pill--action', { hasText: 'SWATCH' }).click()
+  await expect(page.locator('.pin')).toHaveCount(1)
+  await page.keyboard.press('s')
+  await expect(page.locator('.compare-panel')).toBeVisible()
+
+  const reset = page.locator('.reset-workspace-btn')
+  await reset.click()
+  await expect(reset).toContainText('Confirm reset?')
+  await expect(reset).toHaveAttribute('aria-label', 'Confirm reset workspace')
+  await reset.click()
+
+  await expect(page.locator('.notice')).toContainText('WORKSPACE RESET')
+  await expect(page.locator('.pin')).toHaveCount(0)
+  await expect(page.locator('.compare-panel')).toHaveCount(0)
+  await expect(page.locator('.lens')).toHaveCount(0)
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('03-forensic-edit.jpg')
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem('loupe.pins.v1')))
+    .toBeNull()
+  expect(new URL(page.url()).hash).toBe('')
+})
