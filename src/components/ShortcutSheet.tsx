@@ -13,6 +13,7 @@ const ROWS: Array<[string, string]> = [
   ['T', 'Toggle darkroom / daylight theme'],
   ['V', 'Toggle split-wipe comparison of original and optics'],
   ['S', 'Toggle side-by-side specimen comparison'],
+  ['Z', 'Cycle compare zoom (Fit → 1× → 2×)'],
   ['[ / ]', 'Previous / next slide'],
   ['[ / ] (lens focused)', 'Rotate the bezel'],
   ['↑ ↓ ← →', 'Nudge the active lens, clamped to the plate'],

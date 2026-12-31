@@ -22,7 +22,7 @@ import { createRequestGuard, isStaleResult } from './lib/requestGuard'
 import { SPLIT_DEFAULT, clampSplitPosition } from './lib/splitWipe'
 import { resolveCompanionId } from './lib/compareSpecimens'
 import type { SamplePoint } from './lib/compareSpecimens'
-import { DEFAULT_COMPARE_ZOOM } from './lib/compareZoom'
+import { DEFAULT_COMPARE_ZOOM, cycleCompareZoom } from './lib/compareZoom'
 import type { CompareZoomId } from './lib/compareZoom'
 import { parseUrlHash, serializeUrlHash } from './lib/urlHash'
 import {
@@ -495,6 +495,14 @@ export default function App() {
         return
       }
 
+      if (event.key.toLowerCase() === 'z') {
+        if (!compareActive) return
+        event.preventDefault()
+        setCompareZoom((prev) => cycleCompareZoom(prev))
+        sound.click()
+        return
+      }
+
       const mount: Record<string, LensType> = { a: 'ela', b: 'chroma', c: 'dither', d: 'sobel' }
       const type = mount[event.key.toLowerCase()]
       if (type) {
@@ -505,7 +513,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleCompare, companion, toggleTheme, toggleLens])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleCompare, companion, compareActive, toggleTheme, toggleLens])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
