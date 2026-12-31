@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_SLIDES } from '../lib/specimens'
 import { validateUploadFile } from '../lib/uploadValidation'
+import { buildMetadataBadges } from '../lib/metadataBadges'
 import type { Specimen } from '../lib/types'
 
 interface Props {
@@ -52,6 +53,12 @@ const SlideItem = memo(function SlideItem({
   onSelect,
   onRemove,
 }: SlideItemProps) {
+  const metadataBadges = buildMetadataBadges({
+    filename: specimen.filename,
+    mime: specimen.source?.type,
+    width: specimen.nativeWidth,
+    height: specimen.nativeHeight,
+  })
   return (
     <div className="slide-wrap">
       <button
@@ -69,6 +76,17 @@ const SlideItem = memo(function SlideItem({
         <span className="slide-meta">
           <span className="slide-name mono">{specimen.filename}</span>
           <span className="slide-role engraved">{specimen.role}</span>
+          <span className="slide-badges mono">
+            {metadataBadges.badges.map((badge) => (
+              <span
+                key={badge.id}
+                className={`slide-badge slide-badge--${badge.id}`}
+                title={badge.title}
+              >
+                {badge.label}
+              </span>
+            ))}
+          </span>
           <span className="slide-tags mono">
             <span className="tag">CC0</span>
             {specimen.gps ? <span className="tag tag-risk">GPS</span> : null}

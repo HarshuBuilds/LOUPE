@@ -459,6 +459,28 @@
   flex-wrap: wrap;
 }
 
+.slide-badges {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  font-size: 7px;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.slide-badge {
+  padding: 0 3px;
+  white-space: nowrap;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+}
+
+.slide.is-active .slide-badge {
+  color: var(--ink);
+  border-color: var(--border-hi);
+}
+
 .tag {
   font-size: 7px;
   letter-spacing: 0.08em;
