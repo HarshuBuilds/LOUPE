@@ -5,6 +5,7 @@ import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport
 import { importPinboardBundle } from '../lib/pinboardImport'
 import { buildReportHtml } from '../lib/reportHtml'
 import { buildPinboardCsv } from '../lib/reportCsv'
+import { buildPinboardMarkdown } from '../lib/reportMarkdown'
 import {
   PIN_FILTERS,
   filterPins,
@@ -245,6 +246,20 @@ export default function Pinboard({
     onCopy(`PINBOARD CSV EXPORTED · ${pins.length} ${pins.length === 1 ? 'CARD' : 'CARDS'}`)
   }
 
+  const copyMarkdownReport = () => {
+    const markdown = buildPinboardMarkdown(pins)
+    void copyText(markdown).then((ok) =>
+      onCopy(ok ? 'MARKDOWN REPORT COPIED' : 'CLIPBOARD BLOCKED'),
+    )
+  }
+
+  const exportMarkdownReport = () => {
+    const markdown = buildPinboardMarkdown(pins)
+    const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' })
+    downloadBlob(blob, `loupe-pinboard-${new Date().toISOString().slice(0, 10)}.md`)
+    onCopy(`PINBOARD MARKDOWN EXPORTED · ${pins.length} ${pins.length === 1 ? 'CARD' : 'CARDS'}`)
+  }
+
   const importBundleFile = async (file: File) => {
     let raw: string
     try {
@@ -480,6 +495,24 @@ export default function Pinboard({
                 title="Download pinned readings as an RFC-4180 CSV file"
               >
                 EXPORT CSV
+              </button>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
+                onClick={copyMarkdownReport}
+                aria-label={`Copy a Markdown lab report for ${cardCount}`}
+                title="Copy pinned readings as a GitHub-flavored Markdown lab report"
+              >
+                COPY MD
+              </button>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
+                onClick={exportMarkdownReport}
+                aria-label={`Export all pinned cards as a Markdown lab report (${pins.length})`}
+                title="Download pinned readings as a GitHub-flavored Markdown lab report"
+              >
+                EXPORT MD
               </button>
             </>
           ) : null}
