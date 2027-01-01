@@ -7,6 +7,7 @@ import { buildReportHtml } from '../lib/reportHtml'
 import { buildPinboardCsv } from '../lib/reportCsv'
 import { buildPinboardMarkdown } from '../lib/reportMarkdown'
 import { summarizePinForensics } from '../lib/forensicsSummary'
+import ReportPreviewModal from './ReportPreviewModal'
 import {
   PIN_FILTERS,
   filterPins,
@@ -248,6 +249,7 @@ export default function Pinboard({
   const [sort, setSort] = useState<PinSort>('newest')
   const [query, setQuery] = useState('')
   const [manualOrder, setManualOrder] = useState<string[]>(loadPinOrder)
+  const [previewOpen, setPreviewOpen] = useState(false)
   const [importNote, setImportNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const importInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -304,6 +306,7 @@ export default function Pinboard({
   const normalizedQuery = query.trim()
   const cardCount = `${pins.length} pinned ${pins.length === 1 ? 'card' : 'cards'}`
 
+  const closePreview = useCallback(() => setPreviewOpen(false), [])
   const resetFilters = () => {
     setFilter('all')
     setQuery('')
@@ -594,6 +597,15 @@ export default function Pinboard({
               <button
                 type="button"
                 className="pin-bulk-btn mono"
+                onClick={() => setPreviewOpen(true)}
+                aria-label={`Preview Markdown lab report for ${cardCount}`}
+                title="Preview the generated Markdown lab report in-app"
+              >
+                PREVIEW MD
+              </button>
+              <button
+                type="button"
+                className="pin-bulk-btn mono"
                 onClick={copyMarkdownReport}
                 aria-label={`Copy a Markdown lab report for ${cardCount}`}
                 title="Copy pinned readings as a GitHub-flavored Markdown lab report"
@@ -664,6 +676,12 @@ export default function Pinboard({
           }}
         />
       </footer>
+      <ReportPreviewModal
+        open={previewOpen}
+        pins={pins}
+        onClose={closePreview}
+        onNotice={onCopy}
+      />
     </aside>
   )
 }
