@@ -6,11 +6,13 @@ import type { Specimen } from '../lib/types'
 interface Props {
   specimen: Specimen
   onNotice: (message: string) => void
+  /** Result line from the latest scrubbed JPEG export, when one has run. */
+  scrubSummary?: string | null
 }
 
 const DASH = '—'
 
-export default function MetadataInspector({ specimen, onNotice }: Props) {
+export default function MetadataInspector({ specimen, onNotice, scrubSummary }: Props) {
   const summary = useMemo(
     () => buildMetadataSummary(specimen.exif, specimen.gps),
     [specimen.exif, specimen.gps],
@@ -72,6 +74,11 @@ export default function MetadataInspector({ specimen, onNotice }: Props) {
           </div>
         ))}
       </dl>
+      {scrubSummary ? (
+        <p className="metadata-scrub-summary mono" role="status" aria-live="polite">
+          LAST SCRUB · {scrubSummary}
+        </p>
+      ) : null}
     </aside>
   )
 }

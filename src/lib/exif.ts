@@ -25,6 +25,90 @@ export interface ExifSummary {
   rows: ExifEntry[]
   gps: { lat: number; lon: number } | null
   tagCount: number
+  hasOrientation: boolean
+  hasIptcXmp: boolean
+}
+
+const IPTC_KEYS = new Set([
+  'ApplicationRecordVersion',
+  'ObjectName',
+  'Keywords',
+  'Caption',
+  'CaptionWriter',
+  'Byline',
+  'BylineTitle',
+  'CopyrightNotice',
+  'City',
+  'Country',
+  'State',
+  'Headline',
+  'Credit',
+  'Source',
+  'DateCreated',
+  'TimeCreated',
+  'DigitalCreationDate',
+  'DigitalCreationTime',
+  'Location',
+  'Sublocation',
+  'SubLocation',
+  'ProvinceState',
+  'PostalCode',
+])
+
+const XMP_KEYS = new Set([
+  'CreatorTool',
+  'DocumentID',
+  'InstanceID',
+  'OriginalDocumentID',
+  'MetadataDate',
+  'History',
+  'DerivedFrom',
+  'HasSettings',
+  'AlreadyApplied',
+  'HasCrop',
+  'Creator',
+  'Rights',
+  'Description',
+  'Subject',
+  'Title',
+  'Label',
+  'Rating',
+  'Marked',
+  'Version',
+  'ProcessVersion',
+  'CameraProfile',
+  'RawFileName',
+  'Exposure2012',
+  'Contrast2012',
+  'Highlights2012',
+  'Shadows2012',
+  'Whites2012',
+  'Blacks2012',
+  'Clarity2012',
+  'Vibrance',
+  'Saturation',
+  'Sharpness',
+  'LuminanceSmoothing',
+  'ColorNoiseReduction',
+])
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value)
+
+function detectOrientation(parsed: Parsed | null): boolean {
+  if (!parsed) return false
+  const orientation = parsed.Orientation ?? parsed.orientation
+  if (typeof orientation === 'number') return Number.isFinite(orientation) && orientation > 0
+  if (typeof orientation === 'string') return orientation.trim().length > 0
+  return Boolean(orientation)
+}
+
+function detectIptcXmp(parsed: Parsed | null): boolean {
+  if (!parsed) return false
+  for (const nested of [parsed.iptc, parsed.xmp]) {
+    if (isRecord(nested) && Object.keys(nested).length > 0) return true
+  }
+  return Object.keys(parsed).some((key) => IPTC_KEYS.has(key) || XMP_KEYS.has(key))
 }
 
 function formatShutter(value: unknown): string {
@@ -112,5 +196,7 @@ export async function summarizeExif(buffer: ArrayBuffer): Promise<ExifSummary> {
     rows: buildExifRows(parsed, gps),
     gps,
     tagCount: parsed ? Object.keys(parsed).length : 0,
+    hasOrientation: detectOrientation(parsed),
+    hasIptcXmp: detectIptcXmp(parsed),
   }
 }

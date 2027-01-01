@@ -208,6 +208,8 @@ async function assemble(input: AssembleInput): Promise<Specimen> {
     exif: prepared.exif.rows,
     tagCount: prepared.exif.tagCount,
     gps: prepared.exif.gps,
+    hasOrientation: prepared.exif.hasOrientation,
+    hasIptcXmp: prepared.exif.hasIptcXmp,
     provenance: input.provenance,
     forensic: input.forensic,
     chromaSeed: prepared.chromaSeed,

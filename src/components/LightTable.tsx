@@ -48,6 +48,7 @@ import {
 } from '../lib/cards'
 import { activePresetId, presetPatch } from '../lib/lensPresets'
 import { ELA_ANOMALY_MAX_REGIONS, findElaAnomalyRegions } from '../lib/elaAnomaly'
+import { buildScrubDiff, formatScrubDiff } from '../lib/scrubDiff'
 import { samplePointFromPointer } from '../lib/compareSpecimens'
 import type { SamplePoint } from '../lib/compareSpecimens'
 import { sound } from '../lib/soundEngine'
@@ -175,7 +176,12 @@ export default function LightTable({
   const [readouts, setReadouts] = useState<Record<string, number>>({})
   const [probes, setProbes] = useState<Record<string, LensProbe>>({})
   const [probeAnnouncement, setProbeAnnouncement] = useState('')
+  const [scrubSummary, setScrubSummary] = useState<string | null>(null)
   const announceRef = useRef<{ timer: number | null; pending: string }>({ timer: null, pending: '' })
+
+  useEffect(() => {
+    setScrubSummary(null)
+  }, [specimen.id])
 
   const elaLens = lenses.find((lens) => lens.type === 'ela')
   const sobelLens = lenses.find((lens) => lens.type === 'sobel')
@@ -1046,9 +1052,17 @@ export default function LightTable({
       return
     }
 
-    void exportScrubbed(specimen)
+    const diffLine = formatScrubDiff(buildScrubDiff(specimen))
     sound.shutter()
-    onNotice('METADATA SCRUBBED · CLEAN JPEG DOWNLOADED')
+    void exportScrubbed(specimen)
+      .then(() => {
+        setScrubSummary(diffLine)
+        onNotice(`METADATA SCRUBBED · ${diffLine}`)
+      })
+      .catch(() => {
+        sound.click()
+        onNotice('SCRUB EXPORT FAILED · JPEG ENCODING FAILED')
+      })
   }
 
   const handleSnapshot = async () => {
@@ -1360,7 +1374,9 @@ export default function LightTable({
         </div>
       ) : null}
 
-      {showInspector ? <MetadataInspector specimen={specimen} onNotice={onNotice} /> : null}
+      {showInspector ? (
+        <MetadataInspector specimen={specimen} onNotice={onNotice} scrubSummary={scrubSummary} />
+      ) : null}
 
       {layout ? (
         <button

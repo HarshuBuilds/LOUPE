@@ -601,7 +601,7 @@ export function cleanFilename(name: string) {
  * with `imageOrientation: 'from-image'` applies the EXIF rotation, so a portrait
  * phone photo exports upright instead of sideways.
  */
-export async function exportScrubbed(specimen: Specimen) {
+export async function exportScrubbed(specimen: Specimen): Promise<void> {
   let source: CanvasImageSource = specimen.work
   let width = specimen.work.width
   let height = specimen.work.height
@@ -628,13 +628,20 @@ export async function exportScrubbed(specimen: Specimen) {
   const ctx = canvas.getContext('2d')!
   ctx.drawImage(source, 0, 0, width, height)
   bitmap?.close?.()
-  canvas.toBlob(
-    (blob) => {
-      if (blob) downloadBlob(blob, `${cleanFilename(specimen.filename)}-scrubbed.jpg`)
-    },
-    'image/jpeg',
-    0.92,
-  )
+  await new Promise<void>((resolve, reject) => {
+    canvas.toBlob(
+      (blob) => {
+        if (!blob) {
+          reject(new Error('JPEG encoding failed'))
+          return
+        }
+        downloadBlob(blob, `${cleanFilename(specimen.filename)}-scrubbed.jpg`)
+        resolve()
+      },
+      'image/jpeg',
+      0.92,
+    )
+  })
 }
 
 /**

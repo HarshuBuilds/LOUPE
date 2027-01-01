@@ -95,6 +95,10 @@ export interface Specimen {
   exif: ExifEntry[]
   tagCount: number
   gps: { lat: number; lon: number } | null
+  /** True when the source carried an EXIF orientation tag. */
+  hasOrientation?: boolean
+  /** True when the source carried IPTC and/or XMP metadata blocks. */
+  hasIptcXmp?: boolean
   provenance: SpecimenProvenance
   forensic?: ForensicInfo
   /** Normalised position of the richest saturated region, chosen at assembly. */
