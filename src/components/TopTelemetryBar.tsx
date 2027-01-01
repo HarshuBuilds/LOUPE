@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import type { Specimen, ThemeName } from '../lib/types'
 import { copyText, formatBytes } from '../lib/cards'
 import { buildLabTelemetry } from '../lib/telemetry'
+import type { HistogramChannel } from '../lib/luminanceHistogram'
 import MiniHistogram from './MiniHistogram'
 
 interface Props {
@@ -18,6 +19,9 @@ interface Props {
   scanning: boolean
   /** Last ELA pass time for the active specimen, in milliseconds. */
   elaMs: number | null
+  /** Active histogram channel mode, cycled by the header toggle or `H`. */
+  histogramChannel: HistogramChannel
+  onCycleHistogram: () => void
 }
 
 export default function TopTelemetryBar({
@@ -33,6 +37,8 @@ export default function TopTelemetryBar({
   onResetWorkspace,
   scanning,
   elaMs,
+  histogramChannel,
+  onCycleHistogram,
 }: Props) {
   const [linkFeedback, setLinkFeedback] = useState<'copied' | 'failed' | null>(null)
   const [confirmReset, setConfirmReset] = useState(false)
@@ -121,7 +127,12 @@ export default function TopTelemetryBar({
               <span className="meta-value mono">{exposure || 'NO EXIF'}</span>
             </span>
             <span className="meta-sep" aria-hidden="true" />
-            <MiniHistogram lum={specimen.lum} source={specimen.work} />
+            <MiniHistogram
+              lum={specimen.lum}
+              source={specimen.work}
+              channel={histogramChannel}
+              onCycle={onCycleHistogram}
+            />
             {specimen.gps ? (
               <>
                 <span className="meta-sep" aria-hidden="true" />

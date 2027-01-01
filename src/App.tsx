@@ -20,6 +20,8 @@ import {
 import { sound } from './lib/soundEngine'
 import { createRequestGuard, isStaleResult } from './lib/requestGuard'
 import { SPLIT_DEFAULT, clampSplitPosition } from './lib/splitWipe'
+import { cycleHistogramChannel } from './lib/luminanceHistogram'
+import type { HistogramChannel } from './lib/luminanceHistogram'
 import { resolveCompanionId } from './lib/compareSpecimens'
 import type { SamplePoint } from './lib/compareSpecimens'
 import { DEFAULT_COMPARE_ZOOM, cycleCompareZoom } from './lib/compareZoom'
@@ -140,6 +142,7 @@ export default function App() {
   const [compareId, setCompareId] = useState<string | null>(null)
   const [compareZoom, setCompareZoom] = useState<CompareZoomId>(DEFAULT_COMPARE_ZOOM)
   const [samplePoint, setSamplePoint] = useState<SamplePoint | null>(null)
+  const [histogramChannel, setHistogramChannel] = useState<HistogramChannel>('luma')
   const [elaTimings, setElaTimings] = useState<Record<string, number>>({})
 
   const studioRef = useRef<HTMLDivElement | null>(null)
@@ -316,6 +319,11 @@ export default function App() {
     setTheme((prev) => (prev === 'darkroom' ? 'daylight' : 'darkroom'))
   }, [])
 
+  const cycleHistogram = useCallback(() => {
+    setHistogramChannel((prev) => cycleHistogramChannel(prev))
+    sound.click()
+  }, [])
+
   const toggleSplitWipe = useCallback(() => {
     const next = !splitWipe
     setSplitWipe(next)
@@ -482,6 +490,12 @@ export default function App() {
         return
       }
 
+      if (event.key.toLowerCase() === 'h') {
+        event.preventDefault()
+        cycleHistogram()
+        return
+      }
+
       if (event.key.toLowerCase() === 'v') {
         event.preventDefault()
         toggleSplitWipe()
@@ -513,7 +527,7 @@ export default function App() {
 
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleCompare, companion, compareActive, toggleTheme, toggleLens])
+  }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleCompare, companion, compareActive, toggleTheme, toggleLens, cycleHistogram])
 
   /* -------------------------------------------------------------- uploads --- */
   const handleUpload = async (file: File) => {
@@ -682,6 +696,8 @@ export default function App() {
         onNotice={showNotice}
         onResetWorkspace={resetWorkspace}
         elaMs={active ? elaTimings[active.id] ?? null : null}
+        histogramChannel={histogramChannel}
+        onCycleHistogram={cycleHistogram}
       />
 
       <SlideTray

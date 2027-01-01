@@ -64,7 +64,8 @@ export default function MiniHistogram({ lum, source, channel: channelProp, onCyc
           onClick={cycle}
           disabled={!pixels}
           aria-label={`Histogram channel ${channelName}. Show ${HISTOGRAM_CHANNEL_NAMES[nextChannel]}`}
-          title="Cycle histogram channel (Luma, Red, Green, Blue)"
+          aria-keyshortcuts="H"
+          title="Cycle histogram channel (Luma, Red, Green, Blue) · H"
         >
           {HISTOGRAM_CHANNEL_SHORT[channel]}
         </button>

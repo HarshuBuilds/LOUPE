@@ -45,6 +45,13 @@ export const SHORTCUT_CATALOG: readonly ShortcutEntry[] = [
     kind: 'key',
   },
   {
+    id: 'histogram-channel',
+    keys: 'H',
+    bindings: ['h'],
+    description: 'Cycle histogram channel (Luma → Red → Green → Blue)',
+    kind: 'key',
+  },
+  {
     id: 'split-wipe',
     keys: 'V',
     bindings: ['v'],
@@ -174,6 +181,7 @@ export const REQUIRED_HOTKEYS: readonly string[] = [
   'p',
   'r',
   't',
+  'h',
   'v',
   's',
   'z',
