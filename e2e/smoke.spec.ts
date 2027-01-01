@@ -506,6 +506,130 @@ test('top bar shows a compact luminance histogram for the active specimen', asyn
   await expect(summary).toContainText('CLIP ')
 })
 
+test('H cycles the histogram channel mode and the toggle button matches', async ({ page }) => {
+  await page.goto('/#specimen=02-color-study.jpg&theme=darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
+
+  const mode = page.locator('.mini-hist-mode')
+  await expect(mode).toHaveText('LUMA')
+  await expect(mode).toHaveAttribute('aria-keyshortcuts', 'H')
+
+  await page.keyboard.press('h')
+  await expect(mode).toHaveText('R')
+  await expect(mode).toHaveAttribute('aria-label', /red/i)
+  await page.keyboard.press('h')
+  await expect(mode).toHaveText('G')
+  await page.keyboard.press('h')
+  await expect(mode).toHaveText('B')
+  await page.keyboard.press('h')
+  await expect(mode).toHaveText('LUMA')
+
+  await mode.click()
+  await expect(mode).toHaveText('R')
+  await expect(page.locator('.mini-hist-bar')).toHaveCount(16)
+})
+
+test('pinboard reorder buttons switch to manual order and persist it', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await page.evaluate(() => window.localStorage.removeItem('loupe.pin-order.v1'))
+  await page.reload()
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
+  await pinSwatchAndReport(page)
+
+  await expect(page.locator('.pin-kind').first()).toHaveText('REPORT')
+  const first = page.locator('.pin').first()
+  await expect(first.getByRole('button', { name: /move .* up/i })).toBeDisabled()
+  await first.getByRole('button', { name: /move .* down/i }).click()
+
+  await expect(page.locator('.pin-sort')).toHaveValue('manual')
+  await expect(page.locator('.pin-kind').first()).toHaveText('SWATCH')
+  await expect
+    .poll(() => page.evaluate(() => window.localStorage.getItem('loupe.pin-order.v1')))
+    .toBeTruthy()
+  const order = await page.evaluate(() =>
+    JSON.parse(window.localStorage.getItem('loupe.pin-order.v1') ?? '[]'),
+  )
+  expect(Array.isArray(order)).toBe(true)
+  expect(order).toHaveLength(2)
+
+  await page.reload()
+  await expect(page.locator('.pin')).toHaveCount(2)
+  await page.locator('.pin-sort').selectOption('manual')
+  await expect(page.locator('.pin-kind').first()).toHaveText('SWATCH')
+})
+
+test('report cards show a forensics severity badge and rationale', async ({ page }) => {
+  await openCleanSecondSlide(page)
+  await pinSwatchAndReport(page)
+
+  const report = page.locator('.pin', { has: page.locator('.pin-kind.is-report') })
+  const badge = report.locator('.pin-severity')
+  await expect(badge).toBeVisible()
+  await expect(badge).toHaveText(/^(CLEAN|REVIEW|FLAGGED)$/)
+  await expect(report.locator('.pin-rationale')).toContainText(/EXIF/)
+  await expect(
+    page.locator('.pin', { has: page.locator('.pin-kind.is-swatch') }).locator('.pin-severity'),
+  ).toHaveCount(0)
+})
+
+test('ReportPreviewModal previews Markdown with copy, downloads and Escape close', async ({
+  page,
+}) => {
+  await openCleanSecondSlide(page)
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+  await pinSwatchAndReport(page)
+
+  await page.locator('.pin-bulk-btn', { hasText: 'PREVIEW MD' }).click()
+  const modal = page.locator('.report-preview')
+  await expect(modal).toBeVisible()
+  await expect(modal).toHaveAttribute('role', 'dialog')
+  await expect(modal.locator('.report-preview-code')).toContainText('# LOUPE — Pinboard lab report')
+  await expect(modal.locator('.report-preview-code')).toContainText('| # | Kind | Lens |')
+
+  await modal.getByRole('button', { name: /copy markdown report/i }).click()
+  await expect(modal.locator('.report-preview-feedback')).toHaveText('MARKDOWN COPIED')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toContain('# LOUPE — Pinboard lab report')
+
+  const [mdDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    modal.getByRole('button', { name: /download markdown report/i }).click(),
+  ])
+  expect(mdDownload.suggestedFilename()).toMatch(/^loupe-pinboard-\d{4}-\d{2}-\d{2}\.md$/)
+
+  const [htmlDownload] = await Promise.all([
+    page.waitForEvent('download'),
+    modal.getByRole('button', { name: /download html report/i }).click(),
+  ])
+  expect(htmlDownload.suggestedFilename()).toMatch(/^loupe-pinboard-\d{4}-\d{2}-\d{2}\.html$/)
+
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+})
+
+test('scrubbed JPEG export reports the stripped metadata categories', async ({ page }) => {
+  await page.goto('/#specimen=01-camera-exif.jpg&theme=darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('01-camera-exif.jpg')
+
+  await page.keyboard.press('d')
+  const inspector = page.locator('.metadata-inspector')
+  await expect(inspector).toBeVisible()
+  const action = page.locator('.lens-pill--action', { hasText: 'SCRUB' })
+  await expect(action).toBeVisible()
+
+  const [download] = await Promise.all([page.waitForEvent('download'), action.click()])
+  expect(download.suggestedFilename()).toMatch(/-scrubbed\.jpg$/)
+
+  const summary = inspector.locator('.metadata-scrub-summary')
+  await expect(summary).toBeVisible()
+  await expect(summary).toContainText('METADATA CATEGORIES STRIPPED')
+  await expect(summary).toContainText('EXIF')
+  await expect(summary).toContainText('GPS')
+  await expect(summary).toContainText('IPTC/XMP')
+  await expect(summary).toContainText('ORIENTATION')
+  await expect(page.locator('.notice')).toContainText('METADATA SCRUBBED')
+})
+
 test('Reset workspace confirm clears pins, lenses, theme and open panels', async ({ page }) => {
   await page.goto('/#specimen=02-color-study.jpg&theme=daylight')
   await page.evaluate(() => window.localStorage.removeItem('loupe.pins.v1'))
