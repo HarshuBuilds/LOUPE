@@ -65,7 +65,14 @@ export function buildScrubDiff(input: ScrubDiffInput = {}): ScrubDiff {
 
   const hasExif =
     (typeof input.tagCount === 'number' && Number.isFinite(input.tagCount) && input.tagCount > 0) ||
-    parsedRows.some((row) => row.label !== 'EXIF HEADER' && row.label !== 'GPS POSITION')
+    parsedRows.some(
+      (row) =>
+        row.label !== 'EXIF HEADER' &&
+        row.label !== 'GPS POSITION' &&
+        !row.label.includes('ORIENTATION') &&
+        !row.label.includes('IPTC') &&
+        !row.label.includes('XMP'),
+    )
 
   const hasGps =
     validGps(input.gps) || parsedRows.some((row) => row.label === 'GPS POSITION')
