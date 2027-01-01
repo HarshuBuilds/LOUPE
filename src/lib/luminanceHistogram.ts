@@ -133,10 +133,10 @@ export function buildChannelHistogram(
   channel: HistogramChannel,
 ): LuminanceHistogram {
   const accumulator = createAccumulator()
-  if (!pixels || !Number.isFinite(pixels.length) || pixels.length < 3) {
+  if (!pixels || !Number.isFinite(pixels.length) || pixels.length < 4) {
     return finishHistogram(accumulator)
   }
-  for (let i = 0; i + 2 < pixels.length; i += 4) {
+  for (let i = 0; i + 3 < pixels.length; i += 4) {
     const r = pixels[i]
     const g = pixels[i + 1]
     const b = pixels[i + 2]

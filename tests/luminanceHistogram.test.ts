@@ -2,7 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
   HISTOGRAM_BINS,
+  HISTOGRAM_CHANNELS,
+  buildChannelHistogram,
+  buildChannelHistograms,
   buildLuminanceHistogram,
+  cycleHistogramChannel,
   formatHistogramReadout,
   histogramBarHeights,
 } from '../src/lib/luminanceHistogram.ts'
@@ -123,6 +127,142 @@ test('buildLuminanceHistogram clamps out-of-range samples and skips non-finite o
   const invalid = buildLuminanceHistogram([Number.NaN, Number.POSITIVE_INFINITY])
   assert.equal(invalid.total, 0)
   assert.equal(invalid.max, 0)
+})
+
+test('buildChannelHistogram reads packed RGBA pixels per channel', () => {
+  const pixels = new Uint8Array([
+    0, 64, 128, 255,
+    191, 192, 255, 255,
+    10, 20, 30, 255,
+    255, 0, 0, 255,
+  ])
+
+  const red = buildChannelHistogram(pixels, 'r')
+  assert.equal(red.total, 4)
+  assert.equal(red.bins.length, HISTOGRAM_BINS)
+  assert.deepEqual(red.bins, [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 1])
+  assert.equal(red.max, 2)
+  close(red.mean, (0 + 191 + 10 + 255) / 4)
+  close(red.shadowsPct, 50)
+  close(red.midtonesPct, 25)
+  close(red.highlightsPct, 25)
+  close(red.clippedShadowsPct, 25)
+  close(red.clippedHighlightsPct, 25)
+  close(red.clippedPct, 50)
+
+  const green = buildChannelHistogram(pixels, 'g')
+  assert.equal(green.total, 4)
+  assert.equal(green.bins[0], 1) // 0
+  assert.equal(green.bins[1], 1) // 20
+  assert.equal(green.bins[4], 1) // 64
+  assert.equal(green.bins[12], 1) // 192
+  assert.equal(green.max, 1)
+  close(green.mean, (64 + 192 + 20 + 0) / 4)
+  close(green.shadowsPct, 50)
+  close(green.midtonesPct, 25)
+  close(green.highlightsPct, 25)
+  close(green.clippedShadowsPct, 25)
+  close(green.clippedHighlightsPct, 0)
+  close(green.clippedPct, 25)
+
+  const blue = buildChannelHistogram(pixels, 'b')
+  assert.equal(blue.total, 4)
+  assert.equal(blue.bins[0], 1) // 0
+  assert.equal(blue.bins[1], 1) // 30
+  assert.equal(blue.bins[8], 1) // 128
+  assert.equal(blue.bins[15], 1) // 255
+  assert.equal(blue.max, 1)
+  close(blue.mean, (128 + 255 + 30 + 0) / 4)
+  close(blue.shadowsPct, 50)
+  close(blue.midtonesPct, 25)
+  close(blue.highlightsPct, 25)
+  close(blue.clippedShadowsPct, 25)
+  close(blue.clippedHighlightsPct, 25)
+  close(blue.clippedPct, 50)
+})
+
+test('buildChannelHistogram computes Rec. 709 luma from RGB pixels', () => {
+  const pixels = new Uint8Array([
+    255, 255, 255, 255, // 255 -> bin 15
+    0, 0, 0, 255, // 0 -> bin 0
+    255, 0, 0, 255, // 54.213 -> 54 -> bin 3
+    0, 255, 0, 255, // 182.376 -> 182 -> bin 11
+    0, 0, 255, 255, // 18.411 -> 18 -> bin 1
+  ])
+  const luma = buildChannelHistogram(pixels, 'luma')
+  assert.equal(luma.total, 5)
+  assert.equal(luma.bins[0], 1)
+  assert.equal(luma.bins[1], 1)
+  assert.equal(luma.bins[3], 1)
+  assert.equal(luma.bins[11], 1)
+  assert.equal(luma.bins[15], 1)
+  assert.equal(luma.max, 1)
+  close(luma.mean, (255 + 0 + 54 + 182 + 18) / 5)
+})
+
+test('buildChannelHistograms returns every channel and ignores broken samples', () => {
+  const pixels = [
+    Number.NaN, 10, 20, 255,
+    300, -5, 128, 255,
+    100, 100, 100, // incomplete trailing pixel, ignored
+  ]
+  const all = buildChannelHistograms(pixels)
+  assert.deepEqual(Object.keys(all), [...HISTOGRAM_CHANNELS])
+  assert.deepEqual(all.r, buildChannelHistogram(pixels, 'r'))
+  assert.deepEqual(all.g, buildChannelHistogram(pixels, 'g'))
+  assert.deepEqual(all.b, buildChannelHistogram(pixels, 'b'))
+  assert.deepEqual(all.luma, buildChannelHistogram(pixels, 'luma'))
+
+  const red = all.r
+  assert.equal(red.total, 1) // NaN red skipped, 300 clamps to 255
+  assert.equal(red.bins[15], 1)
+  close(red.clippedHighlightsPct, 100)
+
+  const green = all.g
+  assert.equal(green.total, 2)
+  assert.equal(green.bins[0], 2) // 10 stays in bin 0, -5 clamps to 0
+  assert.equal(green.max, 2)
+  close(green.mean, 5)
+  close(green.shadowsPct, 100)
+  close(green.clippedShadowsPct, 50)
+  close(green.clippedPct, 50)
+
+  const blue = all.b
+  assert.equal(blue.total, 2)
+  assert.equal(blue.bins[1], 1) // 20 -> bin 1
+  assert.equal(blue.bins[8], 1) // 128 -> bin 8
+  close(blue.mean, (20 + 128) / 2)
+  close(blue.shadowsPct, 50)
+  close(blue.midtonesPct, 50)
+  close(blue.clippedPct, 0)
+
+  const luma = all.luma
+  assert.equal(luma.total, 1) // NaN red skips the whole first pixel
+  assert.equal(luma.bins[4], 1) // 69.4456 rounds to 69 -> bin 4
+  close(luma.mean, 69)
+})
+
+test('buildChannelHistograms returns zeros for empty and invalid pixel buffers', () => {
+  for (const channel of HISTOGRAM_CHANNELS) {
+    const empty = buildChannelHistogram([], channel)
+    assert.equal(empty.total, 0)
+    assert.equal(empty.max, 0)
+    assert.deepEqual(empty.bins, new Array(HISTOGRAM_BINS).fill(0))
+    const short = buildChannelHistogram([255, 255], channel)
+    assert.equal(short.total, 0)
+  }
+})
+
+test('cycleHistogramChannel walks luma, red, green and blue with wrapping', () => {
+  assert.deepEqual([...HISTOGRAM_CHANNELS], ['luma', 'r', 'g', 'b'])
+  assert.equal(cycleHistogramChannel('luma'), 'r')
+  assert.equal(cycleHistogramChannel('r'), 'g')
+  assert.equal(cycleHistogramChannel('g'), 'b')
+  assert.equal(cycleHistogramChannel('b'), 'luma')
+  assert.equal(cycleHistogramChannel('luma', -1), 'b')
+  assert.equal(cycleHistogramChannel('r', 2), 'b')
+  assert.equal(cycleHistogramChannel('g', Number.NaN), 'b')
+  assert.equal(cycleHistogramChannel('luma', 0), 'luma')
 })
 
 test('histogramBarHeights scales each bin against the largest bin', () => {
