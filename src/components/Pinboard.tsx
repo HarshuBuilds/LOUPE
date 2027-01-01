@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react'
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { PinCard } from '../lib/types'
 import { MAX_PIN_NOTE_LENGTH, copyText, downloadBlob, downloadPinPng } from '../lib/cards'
 import { buildConsolidatedCss, buildPinboardBundle } from '../lib/pinboardExport'
@@ -13,8 +13,34 @@ import {
 } from '../lib/pinboardFilter'
 import type { PinFilter } from '../lib/pinboardFilter'
 import { swatchCardCssSnippet, swatchCardJsonSnippet } from '../lib/swatchSnippet'
-import { PIN_SORTS, sortPins } from '../lib/pinboardSort'
-import type { PinSort } from '../lib/pinboardSort'
+import {
+  PIN_ORDER_STORAGE_KEY,
+  PIN_SORTS,
+  applyPinOrder,
+  movePin,
+  parsePinOrder,
+  serializePinOrder,
+  sortPins,
+} from '../lib/pinboardSort'
+import type { PinMoveDirection, PinSort } from '../lib/pinboardSort'
+
+function loadPinOrder(): string[] {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return []
+    return parsePinOrder(window.localStorage.getItem(PIN_ORDER_STORAGE_KEY))
+  } catch {
+    return []
+  }
+}
+
+function persistPinOrder(order: readonly string[]): void {
+  try {
+    if (typeof window === 'undefined' || !window.localStorage) return
+    window.localStorage.setItem(PIN_ORDER_STORAGE_KEY, serializePinOrder(order))
+  } catch {
+    // Blocked or full storage: the in-memory order still applies.
+  }
+}
 
 interface Props {
   pins: PinCard[]
@@ -34,9 +60,20 @@ interface PinCardItemProps {
   onRemove: (id: string) => void
   onNote: (id: string, note: string) => void
   onCopy: (message: string) => void
+  onMove: (id: string, direction: PinMoveDirection) => void
+  canMoveUp: boolean
+  canMoveDown: boolean
 }
 
-const PinCardItem = memo(function PinCardItem({ pin, onRemove, onNote, onCopy }: PinCardItemProps) {
+const PinCardItem = memo(function PinCardItem({
+  pin,
+  onRemove,
+  onNote,
+  onCopy,
+  onMove,
+  canMoveUp,
+  canMoveDown,
+}: PinCardItemProps) {
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
   const copyTimerRef = useRef<number | null>(null)
 
@@ -118,6 +155,26 @@ const PinCardItem = memo(function PinCardItem({ pin, onRemove, onNote, onCopy }:
       <div className="pin-actions">
         <button
           type="button"
+          className="pin-action pin-move"
+          aria-label={`Move ${pin.title} up`}
+          title={canMoveUp ? 'Move up' : 'Already first'}
+          disabled={!canMoveUp}
+          onClick={() => onMove(pin.id, 'up')}
+        >
+          ↑
+        </button>
+        <button
+          type="button"
+          className="pin-action pin-move"
+          aria-label={`Move ${pin.title} down`}
+          title={canMoveDown ? 'Move down' : 'Already last'}
+          disabled={!canMoveDown}
+          onClick={() => onMove(pin.id, 'down')}
+        >
+          ↓
+        </button>
+        <button
+          type="button"
           className="pin-action"
           aria-label={`Download ${pin.title} as PNG`}
           disabled={!pin.png}
@@ -178,6 +235,7 @@ export default function Pinboard({
   const [filter, setFilter] = useState<PinFilter>('all')
   const [sort, setSort] = useState<PinSort>('newest')
   const [query, setQuery] = useState('')
+  const [manualOrder, setManualOrder] = useState<string[]>(loadPinOrder)
   const [importNote, setImportNote] = useState<{ tone: 'ok' | 'error'; text: string } | null>(null)
   const importInputRef = useRef<HTMLInputElement | null>(null)
 
@@ -207,9 +265,28 @@ export default function Pinboard({
   }, [pins.length, filter, sort, query])
 
   const counts = useMemo(() => pinFilterCounts(pins), [pins])
+  const orderedPins = useMemo(
+    () => (sort === 'manual' ? applyPinOrder(pins, manualOrder) : sortPins(pins, sort)),
+    [pins, sort, manualOrder],
+  )
   const visiblePins = useMemo(
-    () => sortPins(filterPins(pins, filter, query), sort),
-    [pins, filter, query, sort],
+    () => filterPins(orderedPins, filter, query),
+    [orderedPins, filter, query],
+  )
+
+  const reorderPin = useCallback(
+    (id: string, direction: PinMoveDirection) => {
+      const moved = movePin(orderedPins, id, direction)
+      if (moved.every((pin, index) => pin.id === orderedPins[index]?.id)) {
+        if (sort !== 'manual') setSort('manual')
+        return
+      }
+      const nextOrder = moved.map((pin) => pin.id)
+      setManualOrder(nextOrder)
+      persistPinOrder(nextOrder)
+      setSort('manual')
+    },
+    [orderedPins, sort],
   )
   const filterLabel = PIN_FILTERS.find((option) => option.id === filter)?.label ?? 'FILTERED'
   const normalizedQuery = query.trim()
@@ -444,15 +521,21 @@ export default function Pinboard({
             )}
           </div>
         ) : (
-          visiblePins.map((pin) => (
-            <PinCardItem
-              key={pin.id}
-              pin={pin}
-              onRemove={onRemove}
-              onNote={onNote}
-              onCopy={onCopy}
-            />
-          ))
+          visiblePins.map((pin) => {
+            const orderIndex = orderedPins.findIndex((candidate) => candidate.id === pin.id)
+            return (
+              <PinCardItem
+                key={pin.id}
+                pin={pin}
+                onRemove={onRemove}
+                onNote={onNote}
+                onCopy={onCopy}
+                onMove={reorderPin}
+                canMoveUp={orderIndex > 0}
+                canMoveDown={orderIndex >= 0 && orderIndex < orderedPins.length - 1}
+              />
+            )
+          })
         )}
       </div>
 

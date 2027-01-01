@@ -26,6 +26,7 @@ test('pinboard sort options expose the expected labels', () => {
       ['oldest', 'OLDEST'],
       ['specimen', 'SPECIMEN'],
       ['lens', 'LENS'],
+      ['manual', 'MANUAL'],
     ],
   )
 })
