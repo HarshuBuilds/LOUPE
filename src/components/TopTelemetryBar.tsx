@@ -121,7 +121,7 @@ export default function TopTelemetryBar({
               <span className="meta-value mono">{exposure || 'NO EXIF'}</span>
             </span>
             <span className="meta-sep" aria-hidden="true" />
-            <MiniHistogram lum={specimen.lum} />
+            <MiniHistogram lum={specimen.lum} source={specimen.work} />
             {specimen.gps ? (
               <>
                 <span className="meta-sep" aria-hidden="true" />

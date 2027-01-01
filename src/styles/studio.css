@@ -121,6 +121,29 @@
   flex: none;
 }
 
+.mini-hist-mode {
+  padding: 0 2px;
+  font: inherit;
+  letter-spacing: inherit;
+  font-weight: 600;
+  text-transform: uppercase;
+  color: var(--muted);
+  background: none;
+  border: 0;
+  border-bottom: 1px dotted var(--muted);
+  cursor: pointer;
+}
+
+.mini-hist-mode:hover:not(:disabled) {
+  color: var(--ink);
+  border-bottom-color: var(--ink);
+}
+
+.mini-hist-mode:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
 .mini-hist-row {
   display: flex;
   align-items: center;
