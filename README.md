@@ -17,14 +17,17 @@ is a React + TypeScript + Vite single-page site.
   browser storage across reloads, can be unpinned one at a time, or cleared
   together with a one-click undo. Filter pinned cards with the `ALL` / `ELA` /
   `CHROMATIC` / `DITHER` / `EXIF` lens-type chips and sort them by Newest,
-  Oldest, Specimen or Lens type. Add inline notes to any card, search by
-  specimen name, verdict, hex or note text, and reset filters in one click when
-  a search or chip yields no matches. Copy a card's CSS, export all cards as a
-  ZIP, download all cards as one structured JSON bundle, import a previously
-  exported LOUPE JSON bundle back onto the board, download a standalone HTML
-  report, an RFC-4180 CSV spreadsheet or a GitHub-flavored Markdown lab
-  report, or copy one consolidated `:root` CSS custom-property block for every
-  pinned card.
+  Oldest, Specimen, Lens type or Manual order. Add inline notes to any card,
+  search by specimen name, verdict, hex or note text, and reset filters in one
+  click when a search or chip yields no matches. Reorder cards with `↑` / `↓`
+  buttons; the custom order persists in `localStorage` and switches sorting to
+  Manual. Open `PREVIEW MD` to read the generated Markdown report in-app and
+  copy or download it as Markdown or HTML. Copy a card's CSS, export all cards
+  as a ZIP, download all cards as one structured JSON bundle, import a
+  previously exported LOUPE JSON bundle back onto the board, download a
+  standalone HTML report, an RFC-4180 CSV spreadsheet or a GitHub-flavored
+  Markdown lab report, or copy one consolidated `:root` CSS custom-property
+  block for every pinned card.
 - The active specimen and theme are kept in the URL hash, so reloading the page
   or opening a shared link restores the same view. The top bar `Copy link`
   button copies the current deep-link URL with brief inline `Link copied`
@@ -59,10 +62,12 @@ is a React + TypeScript + Vite single-page site.
   seconds disarms the control.
 - The top bar shows a compact lab telemetry readout with the source → working
   canvas dimensions in `px`, the last decode / ELA processing time in `ms`, and
-  a compact 16-bin luminance histogram for the active specimen. The histogram
-  bars scale to the largest bin and show shadow, midtone, highlight and total
-  clipped percentages (`SH` / `MID` / `HI` / `CLIP`), backed by the pure
-  `src/lib/luminanceHistogram.ts` helper.
+  a compact 16-bin histogram for the active specimen. The inline channel button
+  or the `H` shortcut cycles between Luma, Red, Green and Blue histograms. Each
+  mode scales bars to the largest bin and shows shadow, midtone, highlight and
+  total clipped percentages (`SH` / `MID` / `HI` / `CLIP`), with an accessible
+  channel label. The pure `src/lib/luminanceHistogram.ts` helper builds the
+  luminance and per-channel RGBA histograms and cycles the mode.
 - Printing uses a dedicated print stylesheet: dock, tray, header, stage and
   card action buttons are hidden, and pinned report and swatch cards print as a
   clean two-column sheet with page-break-safe cards.
@@ -103,7 +108,12 @@ pill, stepper and close targets grow to 40–44 px, and lens dragging sets
   length, aperture, shutter speed, ISO, capture date, and GPS presence with
   coordinates when available.
 - `COPY METADATA` copies the same summary as plain text. Missing tags show a
-dash, overlong values are clamped, and malformed tag entries are ignored.
+  dash, overlong values are clamped, and malformed tag entries are ignored.
+- The EXIF X-RAY lens `SCRUB` action exports a native-resolution scrubbed JPEG
+  that drops metadata blocks. After export, the inspector shows a `LAST SCRUB`
+  diff line and the status notice repeats it, reporting the count and names of
+  stripped categories (`EXIF`, `GPS`, `IPTC/XMP`, `ORIENTATION`). The pure
+  `src/lib/scrubDiff.ts` helper builds and formats the diff summary.
 
 ## Pinboard
 
@@ -140,9 +150,15 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   matches the board shows a clear empty-results message. Filtering and search
   are backed by pure helpers in `src/lib/pinboardFilter.ts`.
 - A sort selector beside the search box orders the visible cards by Newest,
-  Oldest, Specimen name, or Lens type (`ELA` → `CHROMATIC` → `DITHER` → `EXIF`).
-  Sorting is applied after filtering and search, never mutates the pin list, and
-  uses pure helpers in `src/lib/pinboardSort.ts`.
+  Oldest, Specimen name, Lens type (`ELA` → `CHROMATIC` → `DITHER` → `EXIF`)
+  or Manual order. Sorting is applied after filtering and search, never mutates
+  the pin list, and uses pure helpers in `src/lib/pinboardSort.ts`.
+- Every card has accessible `↑` / `↓` reorder buttons (`Move <title> up` /
+  `Move <title> down`) that are disabled at the ends of the list. The first
+  reorder switches the sort mode to Manual, saving the custom card-id order in
+  `localStorage` under `loupe.pin-order.v1`; restored order is applied when
+  Manual sort is selected. Saves and loads are defensive, so blocked or
+  malformed storage falls back to the incoming card order.
 - Every card has an inline note field (`ADD NOTE`). Notes persist with the pin
   in `localStorage` (up to 500 characters), are included in pinboard text
   search, and travel into JSON bundle, HTML report, CSV and Markdown exports.
@@ -165,6 +181,13 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   structured JSON block. Table cells escape pipes, backslashes and line breaks,
   and fenced blocks choose a longer backtick fence when the payload contains
   backticks. The exporter is the pure `src/lib/reportMarkdown.ts` helper.
+- `PREVIEW MD` opens the in-app `ReportPreviewModal`. It renders the generated
+  Markdown as plain text, offers one-click `COPY`, `DOWNLOAD MD` and
+  `DOWNLOAD HTML` actions, shows an explicit empty state when there are no
+  pinned cards, traps focus, and closes with `Escape`, the backdrop or the close
+  button while restoring focus to the trigger. The modal and its preview text,
+  dated filenames, escaping and empty state are backed by the pure
+  `src/lib/reportPreview.ts` helper.
 - Cards restored from storage still download as PNG and copy CSS/JSON. On
   individual Chromatic Harvester swatch cards, the `CSS` action copies a
   single-palette `:root` custom-property block and the `JSON` action copies a
@@ -176,6 +199,11 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
   delta and p99, and the verdict with overlap and whether it came from the ELA
   heuristic or a ground-truth splice box. The `JSON` action on a pin copies
   this structured payload.
+- Report cards show a compact forensics severity badge (`Clean`, `Review` or
+  `Flagged`) plus a short rationale built from ELA region metrics, anomaly
+  regions and EXIF presence. The pure `src/lib/forensicsSummary.ts` helper
+  applies the thresholds and formats the rationale; exported HTML report cards
+  carry the same badge and rationale.
 
 ## Slide tray and uploads
 
@@ -209,6 +237,7 @@ dash, overlong values are clamped, and malformed tag entries are ignored.
 | `P` | Pin the active lens reading to the pinboard |
 | `R` | Clear all mounted lenses |
 | `T` | Toggle darkroom / daylight theme |
+| `H` | Cycle histogram channel (Luma → Red → Green → Blue) |
 | `V` | Toggle split-wipe comparison of original and optics |
 | `S` | Toggle side-by-side specimen comparison |
 | `Z` | Cycle compare zoom (Fit → 1× → 2×) |
@@ -242,10 +271,10 @@ and `]` rotate that lens's bezel instead of changing slides. `P` pins the active
 selected lens reading directly to the pinboard (Chromatic swatch or ELA report)
 and is ignored in inputs and open dialogs. `R` or the subtle `CLEAR` dock action
 removes every mounted lens from the current slide. `T` toggles between the
-darkroom and daylight themes, `V` toggles split-wipe comparison mode, `S`
-toggles the side-by-side specimen comparison panel, and `Z` cycles the compare
-zoom while that panel is open; all of these shortcuts are ignored in inputs and
-while a modal dialog is open.
+darkroom and daylight themes, `H` cycles the histogram channel, `V` toggles
+split-wipe comparison mode, `S` toggles the side-by-side specimen comparison
+panel, and `Z` cycles the compare zoom while that panel is open; all of these
+shortcuts are ignored in inputs and while a modal dialog is open.
 
 ## URL hash deep-linking
 
@@ -286,21 +315,24 @@ npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 258 unit tests with `node --test` across image size parsing,
+`npm test` runs 288 unit tests with `node --test` across image size parsing,
 compound geometry, optics core maths, upload storage, report JSON, theme token
 contrast, metadata, request guards, pinboard bulk exports, pinboard JSON bundle
-import validation, pinboard search and lens-type filters, pinboard sort
-helpers, pin notes persistence and search inclusion, standalone HTML report
-generation and XSS escaping, RFC-4180 CSV escaping and formula neutralisation,
-GitHub-flavored Markdown report escaping and output, optical lens presets,
-split-wipe clamping, pairwise WCAG contrast matrix badges, side-by-side compare
-selection and pointer mapping, compare zoom presets and reticle math,
-colour-blindness simulation math, single-palette CSS/JSON snippet formatters,
-ELA anomaly region formatting and detection, luminance histogram tones and
-clipping edges, metadata badge formatting, shortcut catalog conflict and
-completeness auditing, workspace reset helpers, lab telemetry formatting, URL
-hash parsing, ELA quality clamping, lens nudge clamping, Sobel threshold/preset
-helpers, HEX/OKLCH swatch copy formatting and upload/drop validation.
+import validation, pinboard search and lens-type filters, pinboard sort and
+reorder helpers, pin notes persistence and search inclusion, standalone HTML
+report generation and XSS escaping, RFC-4180 CSV escaping and formula
+neutralisation, GitHub-flavored Markdown report escaping and output, report
+preview text escaping and empty states, scrub diff summary formatting,
+forensics severity summaries, optical lens presets, split-wipe clamping,
+pairwise WCAG contrast matrix badges, side-by-side compare selection and
+pointer mapping, compare zoom presets and reticle math, colour-blindness
+simulation math, single-palette CSS/JSON snippet formatters, ELA anomaly region
+formatting and detection, luminance histogram tones, clipping edges and
+per-channel RGB histograms, metadata badge formatting, shortcut catalog conflict
+and completeness auditing, workspace reset helpers, lab telemetry formatting,
+URL hash parsing, ELA quality clamping, lens nudge clamping, Sobel
+threshold/preset helpers, HEX/OKLCH swatch copy formatting and upload/drop
+validation.
 
 GitHub Actions runs `npm run check` on Node 24 for every push to `main` and
 every pull request. That single script runs `tsc --noEmit`, lint, unit tests and
@@ -316,10 +348,13 @@ optical lens presets, split-wipe (`V`) and theme toggle (`T`), the compare panel
 (`S`) and zoom cycling (`Z`), the Chromatic `N` / `P` / `D` / `T`
 colour-blindness toggle, per-card CSS and JSON snippet copy, the ELA anomaly
 readout, pinboard empty-state guidance and `RESET FILTERS`, inline notes /
-search / sorting, HTML and CSV export downloads, Markdown `COPY MD` / `EXPORT
-MD` actions, the luminance histogram readout, the `Reset workspace` confirmation
-flow, pinboard lens-type filter chips, the pinboard Undo banner, URL hash
-deep-linking, and pinboard persistence across reload.
+search / sorting, pinboard reorder buttons and saved Manual order, report card
+forensics severity badges, the `ReportPreviewModal`, HTML and CSV export
+downloads, Markdown `COPY MD` / `EXPORT MD` actions, the luminance histogram
+readout and `H` channel toggle, the scrubbed-export metadata diff summary, the
+`Reset workspace` confirmation flow, pinboard lens-type filter chips, the
+pinboard Undo banner, URL hash deep-linking, and pinboard persistence across
+reload.
 
 Playwright is deliberately not a project dependency, so `npm ci`, build, lint
 and unit tests stay lightweight. Install it on demand and run the suite:
@@ -357,4 +392,5 @@ Everything runs locally in your browser. Uploaded files are decoded, analysed
 and exported on your device only. Nothing is uploaded or sent to a server, and
 the app has no backend or analytics. Native-resolution scrubbed exports
 re-encode the pixels through a fresh canvas, so EXIF, IPTC and XMP metadata
-blocks are removed from the exported JPEG.
+blocks are removed from the exported JPEG, and the app reports which categories
+(`EXIF`, `GPS`, `IPTC/XMP`, `ORIENTATION`) were stripped.
