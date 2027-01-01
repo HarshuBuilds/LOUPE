@@ -6,6 +6,7 @@ import { importPinboardBundle } from '../lib/pinboardImport'
 import { buildReportHtml } from '../lib/reportHtml'
 import { buildPinboardCsv } from '../lib/reportCsv'
 import { buildPinboardMarkdown } from '../lib/reportMarkdown'
+import { summarizePinForensics } from '../lib/forensicsSummary'
 import {
   PIN_FILTERS,
   filterPins,
@@ -76,6 +77,7 @@ const PinCardItem = memo(function PinCardItem({
 }: PinCardItemProps) {
   const [copyFeedback, setCopyFeedback] = useState<string | null>(null)
   const copyTimerRef = useRef<number | null>(null)
+  const summary = useMemo(() => summarizePinForensics(pin), [pin])
 
   useEffect(
     () => () => {
@@ -130,6 +132,15 @@ const PinCardItem = memo(function PinCardItem({
         <span className={`pin-kind ${pin.kind === 'swatch' ? 'is-swatch' : 'is-report'}`}>
           {pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'}
         </span>
+        {summary ? (
+          <span
+            className={`pin-severity is-${summary.severity.toLowerCase()}`}
+            title={summary.rationale}
+            aria-label={`Forensics severity: ${summary.severity}. ${summary.rationale}`}
+          >
+            {summary.severity.toUpperCase()}
+          </span>
+        ) : null}
         <span className="pin-title mono">{pin.title}</span>
         <button
           type="button"
@@ -142,6 +153,7 @@ const PinCardItem = memo(function PinCardItem({
         </button>
       </div>
       <p className="pin-sub mono">{pin.subtitle}</p>
+      {summary ? <p className="pin-rationale mono">{summary.rationale}</p> : null}
       <textarea
         className="pin-note-input mono"
         value={pin.note ?? ''}

@@ -3,6 +3,7 @@ import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './lay
 import { buildReportJson } from './reportJson.ts'
 import { formatPaletteCss } from './swatchSnippet.ts'
 import { PIN_STORAGE_KEY } from './workspaceReset.ts'
+import type { ElaAnomalyRegion } from './elaAnomaly.ts'
 import type { DitherOptions, LensType, PaletteColor, PinCard, Specimen, SpliceVerdict } from './types'
 
 const SERIF = '"JetBrains Mono", ui-monospace, monospace'
@@ -275,6 +276,8 @@ export interface ReportArgs {
   lens: { type: LensType; x: number; y: number }
   verdict: SpliceVerdict | null
   index: number
+  /** Top ELA anomaly regions recorded on the card for forensics summaries. */
+  anomalies?: readonly ElaAnomalyRegion[]
 }
 
 export function buildReportCard({
@@ -287,6 +290,7 @@ export function buildReportCard({
   lens,
   verdict,
   index,
+  anomalies,
 }: ReportArgs): PinCard {
   const W = 560
   const H = 900
@@ -412,6 +416,18 @@ export function buildReportCard({
         quality,
         verdict,
       }),
+      ...(anomalies && anomalies.length > 0
+        ? {
+            anomalies: anomalies.map((anomaly) => ({
+              x: Number(anomaly.x.toFixed(4)),
+              y: Number(anomaly.y.toFixed(4)),
+              width: Number(anomaly.width.toFixed(4)),
+              height: Number(anomaly.height.toFixed(4)),
+              deltaPct: Number(anomaly.deltaPct.toFixed(2)),
+              ratio: Number(anomaly.ratio.toFixed(2)),
+            })),
+          }
+        : {}),
     },
   }
 }

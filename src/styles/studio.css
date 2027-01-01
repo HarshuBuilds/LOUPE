@@ -2401,6 +2401,38 @@ html[data-theme='daylight'] .pin-import-note.is-error {
   background: var(--accent);
 }
 
+.pin-severity {
+  font-size: 7px;
+  letter-spacing: 0.1em;
+  font-weight: 700;
+  padding: 2px 5px;
+  border-radius: 2px;
+  color: #101114;
+  background: #e4dfd4;
+  border: 1px solid rgba(20, 22, 26, 0.28);
+}
+
+.pin-severity.is-review {
+  background: #ffb000;
+}
+
+.pin-severity.is-flagged {
+  background: #ff4f00;
+}
+
+.pin-severity.is-clean {
+  background: #cfe8d4;
+}
+
+.pin-rationale {
+  margin: 0 0 6px;
+  font-size: 7px;
+  letter-spacing: 0.04em;
+  line-height: 1.4;
+  color: #6e6a61;
+  word-break: break-word;
+}
+
 .pin-title {
   font-size: 9px;
   font-weight: 600;

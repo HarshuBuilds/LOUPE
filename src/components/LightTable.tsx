@@ -886,9 +886,10 @@ export default function LightTable({
         lens: { type: lens.type, x: lens.x, y: lens.y },
         verdict: verdictFor(stats, crop),
         index: ++serialRef.current,
+        anomalies: elaAnomalies,
       })
     },
-    [layers, specimen, cropOf, frameOf, verdictFor],
+    [layers, specimen, cropOf, frameOf, verdictFor, elaAnomalies],
   )
 
   /* -------------------------------------------------------- pin shortcut --- */
@@ -1023,6 +1024,7 @@ export default function LightTable({
         lens: { type: lens.type, x: lens.x, y: lens.y },
         verdict,
         index: serial,
+        anomalies: elaAnomalies,
       })
       sound.shutter()
       onEject(card)

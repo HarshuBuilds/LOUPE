@@ -1,5 +1,6 @@
 import type { PinCard } from './types'
 import { pinLensType } from './pinboardFilter.ts'
+import { summarizePinForensics } from './forensicsSummary.ts'
 
 /**
  * Pure standalone HTML report generator for pinned cards. Every value is
@@ -54,6 +55,11 @@ const REPORT_CSS = [
   '.card-index { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 11px; color: #6e6a61; }',
   '.badge { font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 9px; letter-spacing: 0.1em; padding: 2px 6px; color: #14161a; background: #ffb000; border: 1px solid #c4c0b6; }',
   '.badge.is-report { background: #ff4f00; }',
+  '.badge.severity { background: #ffffff; border-color: #14161a; }',
+  '.badge.severity.is-review { background: #ffb000; }',
+  '.badge.severity.is-flagged { background: #a3241b; color: #ffffff; }',
+  '.badge.severity.is-clean { background: #cfe8d4; }',
+  '.rationale { margin: -8px 0 12px; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 9px; letter-spacing: 0.06em; color: #6e6a61; word-break: break-word; }',
   'h2 { margin: 0; font-size: 16px; letter-spacing: 0.02em; }',
   '.subtitle { margin: 0 0 12px; font-family: ui-monospace, "SFMono-Regular", Consolas, monospace; font-size: 11px; color: #6e6a61; word-break: break-word; }',
   '.preview { display: block; max-width: 100%; height: auto; margin: 0 0 12px; border: 1px solid #d5d0c5; }',
@@ -77,6 +83,7 @@ const REPORT_CSS = [
 function renderCard(pin: PinCard, index: number): string {
   const label = `${String(index + 1).padStart(2, '0')}`
   const kindLabel = pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'
+  const summary = summarizePinForensics(pin)
   const src = safeImageSrc(pin.png)
   const preview = src
     ? `<img class="preview" src="${escapeHtml(src)}" alt="${escapeHtml(`${pin.title} card preview`)}">`
@@ -89,9 +96,13 @@ function renderCard(pin: PinCard, index: number): string {
     '  <div class="card-head">',
     `    <span class="card-index">No. ${label}</span>`,
     `    <span class="badge${pin.kind === 'swatch' ? '' : ' is-report'}">${escapeHtml(kindLabel)}</span>`,
+    summary
+      ? `    <span class="badge severity is-${summary.severity.toLowerCase()}">${escapeHtml(summary.severity.toUpperCase())}</span>`
+      : '',
     `    <h2>${escapeHtml(pin.title)}</h2>`,
     '  </div>',
     `  <p class="subtitle">${escapeHtml(pin.subtitle)}</p>`,
+    summary ? `  <p class="rationale">${escapeHtml(summary.rationale)}</p>` : '',
     `  ${preview}`,
     '  <dl>',
     `    <div><dt>Kind</dt><dd>${escapeHtml(pin.kind)}</dd></div>`,
