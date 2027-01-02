@@ -2139,6 +2139,59 @@ html[data-theme='daylight'] .dock-hint {
   color: var(--ink);
 }
 
+.compare-similarity {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px dashed var(--border);
+}
+
+.compare-band {
+  padding: 1px 6px;
+  font-size: 7.5px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border-hi);
+  border-radius: 999px;
+}
+
+.compare-band.is-identical {
+  color: #0f2a18;
+  background: #cfe8d4;
+  border-color: #8fc79d;
+}
+
+.compare-band.is-near-duplicate {
+  color: var(--amber);
+  border-color: var(--amber);
+  background: rgba(255, 176, 0, 0.12);
+}
+
+.compare-band.is-similar {
+  color: var(--accent);
+  border-color: var(--accent);
+  background: rgba(255, 79, 0, 0.12);
+}
+
+.compare-band.is-distinct {
+  color: var(--muted);
+  border-style: dashed;
+}
+
+.compare-sim-meta {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
 .compare-zoom {
   display: flex;
   gap: 4px;

@@ -149,3 +149,35 @@ export function hammingSimilarity(a: string, b: string): number {
   const pct = ((FINGERPRINT_BITS - distance) / FINGERPRINT_BITS) * 100
   return Math.round(pct * 100) / 100
 }
+
+/** Ordered similarity band labels, from closest match to loosest. */
+export const SIMILARITY_BANDS = [
+  'Identical',
+  'Near-duplicate',
+  'Similar',
+  'Distinct',
+] as const
+
+export type SimilarityBand = (typeof SIMILARITY_BANDS)[number]
+
+/** Largest Hamming distance still counted as a near-duplicate. */
+export const NEAR_DUPLICATE_MAX_DISTANCE = 4
+/** Largest Hamming distance still counted as similar. */
+export const SIMILAR_MAX_DISTANCE = 16
+
+/**
+ * Map a Hamming distance to its similarity band: 0 is identical, 1–4 is a
+ * near-duplicate, 5–16 is similar and anything looser is distinct.
+ */
+export function similarityBandFromDistance(distance: number): SimilarityBand {
+  if (!Number.isFinite(distance)) return 'Distinct'
+  if (distance <= 0) return 'Identical'
+  if (distance <= NEAR_DUPLICATE_MAX_DISTANCE) return 'Near-duplicate'
+  if (distance <= SIMILAR_MAX_DISTANCE) return 'Similar'
+  return 'Distinct'
+}
+
+/** Similarity band for two 64-bit hex fingerprints. Throws on malformed hex. */
+export function hammingBand(a: string, b: string): SimilarityBand {
+  return similarityBandFromDistance(hammingDistance(a, b))
+}

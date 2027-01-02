@@ -12,6 +12,13 @@ import {
   reticleReading,
 } from '../lib/compareZoom'
 import type { CompareSize, CompareZoomId } from '../lib/compareZoom'
+import {
+  hammingBand,
+  hammingDistance,
+  hammingSimilarity,
+  isValidFingerprint,
+} from '../lib/imageHash'
+import type { SimilarityBand } from '../lib/imageHash'
 import type { Specimen } from '../lib/types'
 
 interface Props {
@@ -26,6 +33,13 @@ interface Props {
 }
 
 const EMPTY_VIEWPORT: CompareSize = { width: 0, height: 0 }
+
+const BAND_CLASS: Record<SimilarityBand, string> = {
+  Identical: 'is-identical',
+  'Near-duplicate': 'is-near-duplicate',
+  Similar: 'is-similar',
+  Distinct: 'is-distinct',
+}
 
 /**
  * Second specimen plate shown beside the light table. The selector offers
@@ -91,6 +105,16 @@ export default function ComparePanel({
   const activeReticle = reticleReading(pointer, activeFrame, active)
   const activePx = pixelAtSample(pointer, active)
   const companionPx = pixelAtSample(pointer, companion)
+  const activeFp = isValidFingerprint(active.fingerprint) ? active.fingerprint : null
+  const companionFp = isValidFingerprint(companion.fingerprint) ? companion.fingerprint : null
+  const similarity =
+    activeFp && companionFp
+      ? {
+          band: hammingBand(activeFp, companionFp),
+          distance: hammingDistance(activeFp, companionFp),
+          pct: hammingSimilarity(activeFp, companionFp),
+        }
+      : null
   const zoomedStyle =
     companionFrame.width > 0 && companionFrame.height > 0
       ? { width: companionFrame.width, height: companionFrame.height }
@@ -135,6 +159,16 @@ export default function ComparePanel({
             {companion.fingerprint ?? '—'}
           </span>
         </div>
+        {similarity ? (
+          <div className="compare-similarity">
+            <span className={`compare-band mono ${BAND_CLASS[similarity.band]}`}>
+              {similarity.band}
+            </span>
+            <span className="compare-sim-meta mono">
+              {similarity.distance} bits · {similarity.pct}%
+            </span>
+          </div>
+        ) : null}
       </div>
 
       <div className="compare-zoom" role="group" aria-label="Compare zoom preset">
