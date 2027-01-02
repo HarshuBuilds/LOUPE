@@ -1,4 +1,5 @@
 import type { ExifEntry, LensType, SpecimenProvenance, SpliceVerdict } from './types'
+import { isValidFingerprint } from './imageHash.ts'
 
 /**
  * Structured JSON payload for a forensic report card. Kept free of DOM and
@@ -10,6 +11,8 @@ export interface ReportJsonInput {
     nativeWidth: number
     nativeHeight: number
     provenance: SpecimenProvenance
+    /** Optional 64-bit dHash hex fingerprint of the specimen. */
+    fingerprint?: string
     exif: ExifEntry[]
     tagCount: number
   }
@@ -40,6 +43,7 @@ export interface ReportJson {
   specimen: {
     name: string
     dimensions: { width: number; height: number }
+    fingerprint?: string
   }
   provenance: SpecimenProvenance
   lens: {
@@ -74,6 +78,7 @@ export function buildReportJson(input: ReportJsonInput): ReportJson {
     specimen: {
       name: specimen.filename,
       dimensions: { width: specimen.nativeWidth, height: specimen.nativeHeight },
+      ...(isValidFingerprint(specimen.fingerprint) ? { fingerprint: specimen.fingerprint } : {}),
     },
     provenance: specimen.provenance,
     lens: {

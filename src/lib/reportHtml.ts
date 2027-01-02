@@ -1,6 +1,7 @@
 import type { PinCard } from './types'
 import { pinLensType } from './pinboardFilter.ts'
 import { summarizePinForensics } from './forensicsSummary.ts'
+import { pinFingerprint } from './pinboardSort.ts'
 
 /**
  * Pure standalone HTML report generator for pinned cards. Every value is
@@ -84,6 +85,7 @@ function renderCard(pin: PinCard, index: number): string {
   const label = `${String(index + 1).padStart(2, '0')}`
   const kindLabel = pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'
   const summary = summarizePinForensics(pin)
+  const fingerprint = pinFingerprint(pin)
   const src = safeImageSrc(pin.png)
   const preview = src
     ? `<img class="preview" src="${escapeHtml(src)}" alt="${escapeHtml(`${pin.title} card preview`)}">`
@@ -107,6 +109,9 @@ function renderCard(pin: PinCard, index: number): string {
     '  <dl>',
     `    <div><dt>Kind</dt><dd>${escapeHtml(pin.kind)}</dd></div>`,
     `    <div><dt>Lens</dt><dd>${escapeHtml(pinLensType(pin))}</dd></div>`,
+    fingerprint
+      ? `    <div><dt>Fingerprint</dt><dd>${escapeHtml(fingerprint)}</dd></div>`
+      : '',
     `    <div><dt>Pinned</dt><dd>${escapeHtml(formatTimestamp(pin.createdAt))}</dd></div>`,
     '  </dl>',
     note,

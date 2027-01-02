@@ -1,6 +1,6 @@
 import type { PinCard } from './types'
 import { pinLensType } from './pinboardFilter.ts'
-import { pinSpecimenName } from './pinboardSort.ts'
+import { pinFingerprint, pinSpecimenName } from './pinboardSort.ts'
 
 /**
  * Pure RFC-4180 CSV exporter for pinned readings. Records end with CRLF, fields
@@ -49,7 +49,9 @@ function pinCapturedAt(pin: PinCard): string {
 }
 
 export function buildPinboardCsv(pins: readonly PinCard[]): string {
-  const lines = [CSV_COLUMNS.join(',')]
+  const hasFingerprint = pins.some((pin) => pinFingerprint(pin).length > 0)
+  const columns = hasFingerprint ? [...CSV_COLUMNS, 'fingerprint'] : [...CSV_COLUMNS]
+  const lines = [columns.join(',')]
   for (const pin of pins) {
     lines.push(
       [
@@ -62,6 +64,7 @@ export function buildPinboardCsv(pins: readonly PinCard[]): string {
         pinVerdict(pin),
         pinCapturedAt(pin),
         pin.note ?? '',
+        ...(hasFingerprint ? [pinFingerprint(pin)] : []),
       ]
         .map(csvEscape)
         .join(','),

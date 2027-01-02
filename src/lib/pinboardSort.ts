@@ -1,5 +1,6 @@
 import type { LensType, PinCard } from './types'
 import { pinLensType } from './pinboardFilter.ts'
+import { isValidFingerprint } from './imageHash.ts'
 
 /**
  * Pure pinboard sort and reorder helpers. Kept free of DOM code so ordering can
@@ -35,6 +36,22 @@ export function pinSpecimenName(pin: PinCard): string {
     if (typeof name === 'string' && name.trim().length > 0) return name.trim()
   }
   return (pin.subtitle.split('·')[0] ?? '').trim()
+}
+
+/**
+ * Resolve a pin's dHash fingerprint from the card, falling back to its JSON
+ * payload for older pins and imported bundles. Returns '' when absent.
+ */
+export function pinFingerprint(pin: PinCard): string {
+  if (isValidFingerprint(pin.fingerprint)) return pin.fingerprint
+  const json = pin.json as { specimen?: unknown; fingerprint?: unknown } | undefined
+  if (isValidFingerprint(json?.fingerprint)) return json.fingerprint
+  const specimen = json?.specimen
+  if (specimen && typeof specimen === 'object') {
+    const nested = (specimen as { fingerprint?: unknown }).fingerprint
+    if (isValidFingerprint(nested)) return nested
+  }
+  return ''
 }
 
 function byCreatedDesc(a: PinCard, b: PinCard): number {

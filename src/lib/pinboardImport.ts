@@ -1,4 +1,5 @@
 import { pinLensType } from './pinboardFilter.ts'
+import { isValidFingerprint } from './imageHash.ts'
 import type { PinCard } from './types'
 
 /**
@@ -29,7 +30,7 @@ function reject(error: string): PinboardImportResult {
 
 function parseBundleCard(value: unknown): PinCard | null {
   if (!isRecord(value)) return null
-  const { id, kind, title, subtitle, note, createdAt, css, json } = value
+  const { id, kind, title, subtitle, note, fingerprint, createdAt, css, json } = value
   if (typeof id !== 'string' || !id.trim().length) return null
   if (kind !== 'swatch' && kind !== 'report') return null
   if (typeof title !== 'string' || !title.trim().length) return null
@@ -44,6 +45,7 @@ function parseBundleCard(value: unknown): PinCard | null {
     title,
     subtitle,
     ...(typeof note === 'string' && note.trim().length > 0 ? { note } : {}),
+    ...(isValidFingerprint(fingerprint) ? { fingerprint } : {}),
     createdAt,
     png: '',
     css,

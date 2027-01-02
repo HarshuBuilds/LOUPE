@@ -127,6 +127,8 @@ export interface PinCard {
   subtitle: string
   /** Free-form operator note saved with the card for search and exports. */
   note?: string
+  /** Optional 64-bit dHash hex fingerprint of the source specimen. */
+  fingerprint?: string
   createdAt: number
   png: string
   /** Present for cards built this session; absent for cards restored from storage. */

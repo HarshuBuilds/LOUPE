@@ -1,4 +1,5 @@
 import type { PinCard } from './types'
+import { pinFingerprint } from './pinboardSort.ts'
 
 /**
  * Pure helpers for the pinboard bulk exports. Kept free of DOM and canvas code
@@ -10,6 +11,8 @@ export interface PinboardExportCard {
   title: string
   subtitle: string
   note?: string
+  /** Optional 64-bit dHash hex fingerprint of the source specimen. */
+  fingerprint?: string
   createdAt: number
   css: string
   json: Record<string, unknown>
@@ -32,16 +35,20 @@ export function buildPinboardBundle(
     kind: 'loupe.pinboard',
     exportedAt,
     count: pins.length,
-    pins: pins.map((pin) => ({
-      id: pin.id,
-      kind: pin.kind,
-      title: pin.title,
-      subtitle: pin.subtitle,
-      ...(pin.note?.trim() ? { note: pin.note } : {}),
-      createdAt: pin.createdAt,
-      css: pin.css,
-      json: pin.json,
-    })),
+    pins: pins.map((pin) => {
+      const fingerprint = pinFingerprint(pin)
+      return {
+        id: pin.id,
+        kind: pin.kind,
+        title: pin.title,
+        subtitle: pin.subtitle,
+        ...(pin.note?.trim() ? { note: pin.note } : {}),
+        ...(fingerprint ? { fingerprint } : {}),
+        createdAt: pin.createdAt,
+        css: pin.css,
+        json: pin.json,
+      }
+    }),
   }
 }
 

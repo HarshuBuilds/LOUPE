@@ -1,6 +1,8 @@
 import { zipSync } from 'fflate'
 import { contrastRatio, hexOf, wcagGrade, ditherRegion, makeCanvas } from './layers.ts'
 import { buildReportJson } from './reportJson.ts'
+import { isValidFingerprint } from './imageHash.ts'
+import { pinFingerprint } from './pinboardSort.ts'
 import { formatPaletteCss } from './swatchSnippet.ts'
 import { PIN_STORAGE_KEY } from './workspaceReset.ts'
 import type { ElaAnomalyRegion } from './elaAnomaly.ts'
@@ -244,6 +246,7 @@ export function buildSwatchCard({ specimen, crop, palette, lensRadius, index }: 
     id: uid(),
     kind: 'swatch',
     lensType: 'chroma',
+    ...(specimen.fingerprint ? { fingerprint: specimen.fingerprint } : {}),
     title: `SWATCH ${palette[0]?.hex ?? '#------'}`,
     subtitle: `${specimen.filename} · ${ratio.toFixed(2)}:1 ${wcagGrade(ratio)}`,
     createdAt: Date.now(),
@@ -253,6 +256,7 @@ export function buildSwatchCard({ specimen, crop, palette, lensRadius, index }: 
     json: {
       kind: 'loupe.swatch',
       specimen: specimen.filename,
+      ...(specimen.fingerprint ? { fingerprint: specimen.fingerprint } : {}),
       source: specimen.provenance,
       lensDiameter: Math.round(lensRadius * 2),
       crop,
@@ -391,6 +395,7 @@ export function buildReportCard({
     id: uid(),
     kind: 'report',
     lensType: lens.type,
+    ...(specimen.fingerprint ? { fingerprint: specimen.fingerprint } : {}),
     title: matched ? 'SPLICE FOUND' : 'ELA SNAPSHOT',
     subtitle: `${specimen.filename} · Δ ${stats.pct.toFixed(1)}% · ${gain}× · Q${quality}`,
     createdAt: Date.now(),
@@ -487,6 +492,7 @@ interface StoredPin {
   title: string
   subtitle: string
   note?: string
+  fingerprint?: string
   createdAt: number
   png: string
   css: string
@@ -500,7 +506,8 @@ const LENS_TYPES: readonly string[] = ['ela', 'chroma', 'dither', 'sobel']
 
 function parseStoredPin(value: unknown): StoredPin | null {
   if (!isRecord(value)) return null
-  const { id, kind, lensType, title, subtitle, note, createdAt, png, css, json } = value
+  const { id, kind, lensType, title, subtitle, note, fingerprint, createdAt, png, css, json } =
+    value
   if (typeof id !== 'string' || id.length === 0) return null
   if (kind !== 'swatch' && kind !== 'report') return null
   if (typeof title !== 'string' || typeof subtitle !== 'string') return null
@@ -515,6 +522,9 @@ function parseStoredPin(value: unknown): StoredPin | null {
   }
   if (typeof note === 'string' && note.trim().length > 0) {
     stored.note = note.slice(0, MAX_PIN_NOTE_LENGTH)
+  }
+  if (isValidFingerprint(fingerprint)) {
+    stored.fingerprint = fingerprint
   }
   return stored
 }
@@ -568,18 +578,22 @@ export function loadPins(): PinCard[] {
 export function savePins(pins: PinCard[]): void {
   const storage = getStorage()
   if (!storage) return
-  const stored: StoredPin[] = pins.slice(0, MAX_STORED_PINS).map((pin) => ({
-    id: pin.id,
-    kind: pin.kind,
-    lensType: pin.lensType,
-    title: pin.title,
-    subtitle: pin.subtitle,
-    ...(pin.note?.trim() ? { note: pin.note.slice(0, MAX_PIN_NOTE_LENGTH) } : {}),
-    createdAt: pin.createdAt,
-    png: pin.png,
-    css: pin.css,
-    json: pin.json,
-  }))
+  const stored: StoredPin[] = pins.slice(0, MAX_STORED_PINS).map((pin) => {
+    const fingerprint = pinFingerprint(pin)
+    return {
+      id: pin.id,
+      kind: pin.kind,
+      lensType: pin.lensType,
+      title: pin.title,
+      subtitle: pin.subtitle,
+      ...(pin.note?.trim() ? { note: pin.note.slice(0, MAX_PIN_NOTE_LENGTH) } : {}),
+      ...(fingerprint ? { fingerprint } : {}),
+      createdAt: pin.createdAt,
+      png: pin.png,
+      css: pin.css,
+      json: pin.json,
+    }
+  })
   for (let count = stored.length; count >= 0; count--) {
     try {
       if (count === 0) storage.removeItem(PIN_STORAGE_KEY)

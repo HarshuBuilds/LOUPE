@@ -1,6 +1,6 @@
 import type { PinCard } from './types'
 import { pinLensType } from './pinboardFilter.ts'
-import { pinSpecimenName } from './pinboardSort.ts'
+import { pinFingerprint, pinSpecimenName } from './pinboardSort.ts'
 
 /**
  * Pure GitHub-flavored Markdown lab report exporter for pinned cards.
@@ -81,20 +81,20 @@ function renderCard(pin: PinCard, index: number): string {
   const label = String(index + 1).padStart(2, '0')
   const kindLabel = pin.kind === 'swatch' ? 'SWATCH' : 'REPORT'
   const specimen = pinSpecimenName(pin)
+  const fingerprint = pinFingerprint(pin)
   const verdict = pinVerdict(pin)
   const note = pin.note?.trim()
+  const fields: Array<[string, string]> = [
+    ['Kind', pin.kind],
+    ['Lens', pinLensType(pin)],
+    ['Specimen', specimen],
+    ...(fingerprint ? ([['Fingerprint', fingerprint]] as Array<[string, string]>) : []),
+    ['Verdict', verdict],
+    ['Pinned', formatTimestamp(pin.createdAt)],
+  ]
   const sections = [
     `## Card ${label} · ${pin.title.replace(/\s+/g, ' ').trim() || kindLabel}`,
-    markdownTable(
-      ['Field', 'Value'],
-      [
-        ['Kind', pin.kind],
-        ['Lens', pinLensType(pin)],
-        ['Specimen', specimen],
-        ['Verdict', verdict],
-        ['Pinned', formatTimestamp(pin.createdAt)],
-      ],
-    ),
+    markdownTable(['Field', 'Value'], fields),
   ]
   if (note) {
     sections.push('### Operator note', note.replace(/\r\n|\r/g, '\n'))
@@ -125,6 +125,8 @@ export function buildPinboardMarkdown(
     lines.push('No pinned cards.')
     return `${lines.join('\n')}\n`
   }
+  const hasFingerprint = pins.some((pin) => pinFingerprint(pin).length > 0)
+  const columns = hasFingerprint ? [...MARKDOWN_COLUMNS, 'Fingerprint'] : [...MARKDOWN_COLUMNS]
   const summaryRows = pins.map((pin, index) => [
     String(index + 1).padStart(2, '0'),
     pin.kind,
@@ -134,11 +136,12 @@ export function buildPinboardMarkdown(
     pinVerdict(pin),
     formatTimestamp(pin.createdAt),
     pin.note ?? '',
+    ...(hasFingerprint ? [pinFingerprint(pin)] : []),
   ])
   lines.push(
     '## Pinned readings',
     '',
-    markdownTable([...MARKDOWN_COLUMNS], summaryRows),
+    markdownTable(columns, summaryRows),
     '',
     pins.map((pin, index) => renderCard(pin, index)).join('\n\n'),
   )
