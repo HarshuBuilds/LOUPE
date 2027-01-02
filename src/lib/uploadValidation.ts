@@ -75,3 +75,34 @@ export function validateUploadFile(
   }
   return { valid: true }
 }
+
+export interface BatchUploadSummaryInput {
+  added: number
+  /** Files rejected by the validator or unreadable at decode time. */
+  skippedInvalid?: number
+  /** Valid files that did not fit within the upload tray limit. */
+  skippedOverLimit?: number
+}
+
+function safeCount(value: number | undefined): number {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return 0
+  return Math.trunc(value)
+}
+
+/**
+ * Concise status line for a multi-file upload, for example
+ * `Added 2 images, skipped 1 invalid file`.
+ */
+export function formatBatchUploadSummary(input: BatchUploadSummaryInput): string {
+  const added = safeCount(input.added)
+  const skippedInvalid = safeCount(input.skippedInvalid)
+  const skippedOverLimit = safeCount(input.skippedOverLimit)
+  const parts = [`Added ${added} ${added === 1 ? 'image' : 'images'}`]
+  if (skippedInvalid > 0) {
+    parts.push(`skipped ${skippedInvalid} invalid ${skippedInvalid === 1 ? 'file' : 'files'}`)
+  }
+  if (skippedOverLimit > 0) {
+    parts.push(`skipped ${skippedOverLimit} over the upload limit`)
+  }
+  return parts.join(', ')
+}

@@ -8,7 +8,7 @@ import Pinboard from './components/Pinboard'
 import ShortcutSheet from './components/ShortcutSheet'
 import ErrorBoundary from './components/ErrorBoundary'
 import { MAX_UPLOAD_SLIDES, loadSpecimens, specimenFromFile } from './lib/specimens'
-import { validateUploadFile } from './lib/uploadValidation'
+import { formatBatchUploadSummary, validateUploadFile } from './lib/uploadValidation'
 import { exportAllZip, loadPins, savePins } from './lib/cards'
 import {
   clearUploadedSlides,
@@ -530,52 +530,97 @@ export default function App() {
   }, [helpOpen, specimens, activeId, selectSpecimen, clearLenses, toggleSplitWipe, toggleCompare, companion, compareActive, toggleTheme, toggleLens, cycleHistogram])
 
   /* -------------------------------------------------------------- uploads --- */
-  const handleUpload = async (file: File) => {
+  const handleUpload = async (files: readonly File[]) => {
+    if (!files.length) return
     if (uploads.length >= MAX_UPLOAD_SLIDES) {
       showNotice(`SLIDE TRAY FULL · ${MAX_UPLOAD_SLIDES} UPLOAD LIMIT · REMOVE A SLIDE TO ADD MORE`)
       sound.click()
       return
     }
-    const validation = validateUploadFile(file)
-    if (!validation.valid) {
-      showNotice(validation.message ?? 'FILE REJECTED')
+    const remaining = MAX_UPLOAD_SLIDES - uploads.length
+    let skippedInvalid = 0
+    let skippedOverLimit = 0
+    const accepted: File[] = []
+    for (const file of files) {
+      const validation = validateUploadFile(file)
+      if (!validation.valid) {
+        skippedInvalid += 1
+        continue
+      }
+      if (accepted.length >= remaining) {
+        skippedOverLimit += 1
+        continue
+      }
+      accepted.push(file)
+    }
+    if (!accepted.length) {
+      showNotice(formatBatchUploadSummary({ added: 0, skippedInvalid, skippedOverLimit }))
       sound.click()
       return
     }
+
     const token = uploadGuard.current.begin()
     const isStale = () => !uploadGuard.current.isCurrent(token)
     setBusyUpload(true)
+    const stamp = Date.now()
+    const mounted: Array<{ specimen: Specimen; file: File }> = []
     try {
-      const specimen = await specimenFromFile(file, { isStale })
-      if (isStale()) return
-      setUploads((prev) => [specimen, ...prev].slice(0, MAX_UPLOAD_SLIDES))
-      setActiveId(specimen.id)
+      for (let index = 0; index < accepted.length; index++) {
+        const file = accepted[index]
+        if (isStale()) return
+        try {
+          const specimen = await specimenFromFile(file, {
+            isStale,
+            id: `upload-${stamp}-${index}`,
+          })
+          if (isStale()) return
+          mounted.push({ specimen, file })
+        } catch (error) {
+          if (isStale() || isStaleResult(error)) return
+          // One unreadable image must not abort the rest of the batch.
+          skippedInvalid += 1
+        }
+      }
+      if (!mounted.length) {
+        showNotice(formatBatchUploadSummary({ added: 0, skippedInvalid, skippedOverLimit }))
+        sound.click()
+        return
+      }
+
+      const added = mounted.map((entry) => entry.specimen)
+      setUploads((prev) => [...added, ...prev].slice(0, MAX_UPLOAD_SLIDES))
+      const activated = added[added.length - 1]
+      setActiveId(activated.id)
       setActiveLensId(null)
-      // Persist the file blob and metadata. If IndexedDB is missing or the
-      // quota is full the slide still mounts for this session.
-      void (async () => {
-        const blob = specimen.source ?? file
-        const storage = await getUploadStorage()
-        await saveUploadedSlide(storage, {
-          id: specimen.id,
-          filename: specimen.filename,
-          type: /^image\/(jpeg|png|webp)$/i.test(blob.type) ? blob.type : 'image/jpeg',
-          size: blob.size,
-          width: specimen.nativeWidth,
-          height: specimen.nativeHeight,
-          createdAt: Date.now(),
-          blob,
-        })
-      })()
+      // Persist each file blob and metadata. If IndexedDB is missing or the
+      // quota is full the slides still mount for this session.
+      for (const { specimen, file } of mounted) {
+        void (async () => {
+          const blob = specimen.source ?? file
+          const storage = await getUploadStorage()
+          await saveUploadedSlide(storage, {
+            id: specimen.id,
+            filename: specimen.filename,
+            type: /^image\/(jpeg|png|webp)$/i.test(blob.type) ? blob.type : 'image/jpeg',
+            size: blob.size,
+            width: specimen.nativeWidth,
+            height: specimen.nativeHeight,
+            createdAt: Date.now(),
+            blob,
+          })
+        })()
+      }
       // An upload starts on a clean table: carrying the previous specimen's
       // optics over would compose lenses over an unrelated photograph.
-      setLenses(startingLenses(specimen))
+      setLenses(startingLenses(activated))
       setColdOpen(false)
-      showNotice(`SPECIMEN MOUNTED · ${specimen.filename.toUpperCase()}`)
+      showNotice(formatBatchUploadSummary({ added: added.length, skippedInvalid, skippedOverLimit }))
       sound.shutter()
     } catch (error) {
       if (isStale() || isStaleResult(error)) return
-      showNotice((error as Error).message || 'SPECIMEN REJECTED')
+      skippedInvalid += 1
+      showNotice(formatBatchUploadSummary({ added: mounted.length, skippedInvalid, skippedOverLimit }))
+      sound.click()
     } finally {
       if (!isStale()) setBusyUpload(false)
     }
@@ -704,7 +749,7 @@ export default function App() {
         specimens={specimens}
         activeId={active?.id ?? ''}
         onSelect={selectSlide}
-        onUpload={(file) => void handleUpload(file)}
+        onUpload={(files) => void handleUpload(files)}
         onRemove={removeUpload}
         busy={busyUpload || loading}
       />
@@ -795,10 +840,12 @@ export default function App() {
         ref={uploadInputRef}
         type="file"
         accept="image/jpeg,image/png,image/webp"
+        multiple
+        aria-label="Choose one or more image files"
         hidden
         onChange={(event) => {
-          const file = event.target.files?.[0]
-          if (file) void handleUpload(file)
+          const files = Array.from(event.target.files ?? [])
+          if (files.length) void handleUpload(files)
           event.target.value = ''
         }}
       />

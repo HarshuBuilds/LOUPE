@@ -1,6 +1,5 @@
 import { memo, useEffect, useRef, useState } from 'react'
 import { MAX_UPLOAD_BYTES, MAX_UPLOAD_SLIDES } from '../lib/specimens'
-import { validateUploadFile } from '../lib/uploadValidation'
 import { buildMetadataBadges } from '../lib/metadataBadges'
 import type { Specimen } from '../lib/types'
 
@@ -8,7 +7,7 @@ interface Props {
   specimens: Specimen[]
   activeId: string
   onSelect: (id: string) => void
-  onUpload: (file: File) => void
+  onUpload: (files: File[]) => void
   onRemove: (id: string) => void
   busy: boolean
 }
@@ -117,14 +116,13 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
   const uploadCount = specimens.filter(isUploaded).length
   const atLimit = uploadCount >= MAX_UPLOAD_SLIDES
 
-  const acceptFile = (file: File) => {
-    const validation = validateUploadFile(file)
-    if (!validation.valid) {
-      setDropError(validation.message ?? 'FILE REJECTED')
+  const acceptFiles = (files: File[]) => {
+    if (!files.length) {
+      setDropError('NO FILE DROPPED · CHOOSE A JPEG / PNG / WEBP')
       return
     }
     setDropError(null)
-    onUpload(file)
+    onUpload(files)
   }
 
   return (
@@ -167,12 +165,7 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
         onDrop={(event) => {
           event.preventDefault()
           setDragActive(false)
-          const file = event.dataTransfer.files?.[0]
-          if (!file) {
-            setDropError('NO FILE DROPPED · CHOOSE A JPEG / PNG / WEBP')
-            return
-          }
-          acceptFile(file)
+          acceptFiles(Array.from(event.dataTransfer.files ?? []))
         }}
       >
         <button
@@ -191,7 +184,7 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
             <span className="dropzone-sub mono">
               {dragActive
                 ? 'RELEASE TO MOUNT'
-                : `PNG · JPEG · WEBP · ${MAX_UPLOAD_BYTES / 1024 / 1024} MB MAX`}
+                : `PNG · JPEG · WEBP · MULTI-FILE · ${MAX_UPLOAD_BYTES / 1024 / 1024} MB MAX`}
             </span>
           </span>
         </button>
@@ -199,11 +192,11 @@ export default function SlideTray({ specimens, activeId, onSelect, onUpload, onR
           ref={inputRef}
           type="file"
           accept="image/jpeg,image/png,image/webp"
-          aria-label="Choose an image file"
+          multiple
+          aria-label="Choose one or more image files"
           hidden
           onChange={(event) => {
-            const file = event.target.files?.[0]
-            if (file) acceptFile(file)
+            acceptFiles(Array.from(event.target.files ?? []))
             event.target.value = ''
           }}
         />
