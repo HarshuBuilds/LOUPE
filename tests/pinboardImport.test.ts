@@ -178,6 +178,53 @@ test('importPinboardBundle skips corrupt entries while keeping valid cards', () 
   assert.equal(result.skipped, entries.length - 1)
 })
 
+test('importPinboardBundle preserves optional fingerprints and stays backwards-compatible', () => {
+  const print = '0123456789abcdef'
+  const pins = [
+    makePin({ fingerprint: print }),
+    makePin({ id: 'pin-2', title: 'NO PRINT' }),
+  ]
+  const bundle = buildPinboardBundle(pins, '2026-12-28T00:00:00.000Z')
+  assert.equal(bundle.pins[0].fingerprint, print)
+  assert.equal('fingerprint' in bundle.pins[1], false)
+
+  const restored = importPinboardBundle(JSON.stringify(bundle))
+  assert.equal(restored.ok, true)
+  assert.equal(restored.pins.length, 2)
+  assert.equal(restored.pins[0].fingerprint, print)
+  assert.equal('fingerprint' in restored.pins[1], false)
+
+  // Bundles exported before fingerprints existed still import unchanged.
+  const legacy = jsonBundle({
+    count: 1,
+    pins: [
+      {
+        id: 'legacy-1',
+        kind: 'report',
+        title: 'LEGACY CARD',
+        subtitle: '01-camera-exif.jpg',
+        createdAt: 1700000000000,
+        css: ':root {\n}',
+        json: { kind: 'loupe.report' },
+      },
+    ],
+  })
+  const legacyResult = importPinboardBundle(legacy)
+  assert.equal(legacyResult.ok, true)
+  assert.equal(legacyResult.pins.length, 1)
+  assert.equal('fingerprint' in legacyResult.pins[0], false)
+
+  const invalid = importPinboardBundle(
+    jsonBundle({
+      count: 1,
+      pins: [{ ...bundle.pins[0], id: 'bad-print', fingerprint: 'NOT HEX!' }],
+    }),
+  )
+  assert.equal(invalid.ok, true)
+  assert.equal(invalid.pins.length, 1)
+  assert.equal('fingerprint' in invalid.pins[0], false)
+})
+
 test('importPinboardBundle reports every entry skipped when all are corrupt', () => {
   const result = importPinboardBundle(
     jsonBundle({ count: 2, pins: [{ id: 'broken' }, { id: 'also-broken', kind: 'report' }] }),

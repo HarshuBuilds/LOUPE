@@ -91,6 +91,35 @@ test('buildPinboardCsv neutralises formula cells and keeps quoted newlines intac
   assert.equal(CSV_COLUMNS.some((column) => /^[=+\-@]/.test(column)), false)
 })
 
+test('buildPinboardCsv appends a fingerprint column only when a card carries one', () => {
+  const print = '0123456789abcdef'
+  const csv = buildPinboardCsv([
+    makePin({ fingerprint: print }),
+    makePin({ id: 'pin-2', title: 'NO PRINT', note: undefined }),
+  ])
+  const rows = csv.slice(0, -2).split('\r\n')
+  assert.equal(rows[0], `${CSV_COLUMNS.join(',')},fingerprint`)
+  assert.ok(rows[1].endsWith(`,2023-11-14T22:13:20.000Z,"'=cmd|calc\nline2",${print}`))
+  assert.ok(rows[2].endsWith(',2023-11-14T22:13:20.000Z,,'))
+  assert.equal(buildPinboardCsv([makePin()]).startsWith(`${CSV_COLUMNS.join(',')}\r\n`), true)
+
+  const fromJson = buildPinboardCsv([
+    makePin({
+      json: {
+        kind: 'loupe.report',
+        specimen: { name: '03-forensic-edit.jpg', fingerprint: 'FEDCBA9876543210' },
+        verdict: { label: 'SPLICE SIGNATURE DETECTED' },
+      },
+    }),
+  ])
+  assert.ok(rows.length === 3)
+  assert.ok(fromJson.split('\r\n')[0].endsWith(',fingerprint'))
+  assert.ok(fromJson.includes(',FEDCBA9876543210\r\n'))
+
+  const invalid = buildPinboardCsv([makePin({ fingerprint: 'bad-hash' })])
+  assert.equal(invalid.startsWith(`${CSV_COLUMNS.join(',')}\r\n`), true)
+})
+
 test('buildPinboardCsv escapes swatch readings and empty notes', () => {
   const swatch = makePin({
     id: 'pin-swatch',

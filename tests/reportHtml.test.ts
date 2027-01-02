@@ -73,6 +73,33 @@ test('buildReportHtml escapes hostile card fields and rejects unsafe previews', 
   assert.ok(html.includes('&lt;/style&gt;&lt;script&gt;'))
 })
 
+test('buildReportHtml renders optional fingerprints and hides invalid values', () => {
+  const print = '0123456789abcdef'
+  const html = buildReportHtml([makePin({ fingerprint: print })], {
+    generatedAt: '2026-12-29T00:00:00.000Z',
+  })
+  assert.ok(html.includes(`<dt>Fingerprint</dt><dd>${print}</dd>`))
+
+  const fromJson = buildReportHtml(
+    [
+      makePin({
+        json: {
+          kind: 'loupe.report',
+          specimen: { name: '03-forensic-edit.jpg', fingerprint: 'fedcba9876543210' },
+        },
+      }),
+    ],
+    { generatedAt: '2026-12-29T00:00:00.000Z' },
+  )
+  assert.ok(fromJson.includes('<dt>Fingerprint</dt><dd>fedcba9876543210</dd>'))
+
+  const invalid = buildReportHtml([makePin({ fingerprint: '<script>alert(1)</script>' })], {
+    generatedAt: '2026-12-29T00:00:00.000Z',
+  })
+  assert.equal(invalid.includes('Fingerprint'), false)
+  assert.equal(invalid.includes('<script>alert(1)</script>'), false)
+})
+
 test('buildReportHtml handles an empty board and custom titles', () => {
   const html = buildReportHtml([], {
     generatedAt: '2026-12-29T00:00:00.000Z',

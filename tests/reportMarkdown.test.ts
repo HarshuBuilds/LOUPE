@@ -149,6 +149,50 @@ test('buildPinboardMarkdown handles swatch cards and missing notes', () => {
   assert.ok(markdown.includes('Generated: 2026-12-29T00:00:00.000Z · 1 card'))
 })
 
+test('buildPinboardMarkdown includes optional fingerprints in summary and card tables', () => {
+  const print = '0123456789abcdef'
+  const markdown = buildPinboardMarkdown(
+    [makePin({ fingerprint: print }), makePin({ id: 'pin-2', title: 'NO PRINT' })],
+    { generatedAt: '2026-12-29T00:00:00.000Z' },
+  )
+  assert.ok(markdown.includes(`| ${MARKDOWN_COLUMNS.join(' | ')} | Fingerprint |`))
+  assert.ok(
+    markdown.includes(
+      `| 01 | report | ela | SPLICE FOUND | 03-forensic-edit.jpg | SPLICE SIGNATURE DETECTED | 2023-11-14T22:13:20.000Z | cloned masonry seam | ${print} |`,
+    ),
+  )
+  assert.ok(
+    markdown.includes(
+      '| 02 | report | ela | NO PRINT | 03-forensic-edit.jpg | SPLICE SIGNATURE DETECTED | 2023-11-14T22:13:20.000Z | cloned masonry seam |  |',
+    ),
+  )
+  assert.ok(markdown.includes(`| Fingerprint | ${print} |`))
+  const [cardOne, cardTwo] = markdown.split('## Card 02')
+  assert.ok(cardOne.includes('| Fingerprint |'))
+  assert.equal(cardTwo.includes('| Fingerprint |'), false)
+})
+
+test('buildPinboardMarkdown falls back to the JSON specimen fingerprint and hides invalid values', () => {
+  const fromJson = makePin({
+    json: {
+      kind: 'loupe.report',
+      specimen: { name: '03-forensic-edit.jpg', fingerprint: 'fedcba9876543210' },
+      verdict: { label: 'SPLICE SIGNATURE DETECTED' },
+    },
+  })
+  const markdown = buildPinboardMarkdown([fromJson], {
+    generatedAt: '2026-12-29T00:00:00.000Z',
+  })
+  assert.ok(markdown.includes('| Fingerprint | fedcba9876543210 |'))
+  assert.ok(markdown.includes('| fedcba9876543210 |'))
+
+  const invalid = buildPinboardMarkdown([makePin({ fingerprint: 'zzzz' })], {
+    generatedAt: '2026-12-29T00:00:00.000Z',
+  })
+  assert.equal(invalid.includes('Fingerprint'), false)
+  assert.equal(invalid.includes('zzzz'), false)
+})
+
 test('buildPinboardMarkdown handles an empty pinboard', () => {
   const markdown = buildPinboardMarkdown([], { generatedAt: '2026-12-29T00:00:00.000Z' })
   assert.equal(

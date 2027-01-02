@@ -115,6 +115,30 @@ test('missing verdict stays null and every lens type is accepted', () => {
   }
 })
 
+test('specimen fingerprint is exported only when it is a valid dHash', () => {
+  const withPrint = makeInput()
+  withPrint.specimen = { ...withPrint.specimen, fingerprint: '0123456789abcdef' }
+  const json = buildReportJson(withPrint)
+  assert.equal(json.specimen.fingerprint, '0123456789abcdef')
+  assert.deepEqual(Object.keys(json), [
+    'schema',
+    'kind',
+    'specimen',
+    'provenance',
+    'lens',
+    'ela',
+    'verdict',
+    'metadata',
+    'tagCount',
+    'capturedAt',
+  ])
+
+  const invalid = makeInput()
+  invalid.specimen = { ...invalid.specimen, fingerprint: 'not-a-fingerprint' }
+  assert.equal('fingerprint' in buildReportJson(invalid).specimen, false)
+  assert.equal('fingerprint' in buildReportJson(makeInput()).specimen, false)
+})
+
 test('report JSON round-trips through JSON.stringify without loss', () => {
   const json = buildReportJson(makeInput())
   const parsed = JSON.parse(JSON.stringify(json))

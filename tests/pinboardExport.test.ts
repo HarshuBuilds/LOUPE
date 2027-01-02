@@ -51,6 +51,26 @@ test('pinboard bundle wraps every pin in a structured schema', () => {
   assert.equal(JSON.parse(JSON.stringify(bundle)).pins[1].json.kind, 'loupe.report')
 })
 
+test('pinboard bundle includes optional fingerprints without adding empty keys', () => {
+  const print = '0123456789abcdef'
+  const withPrint = makePin({ fingerprint: print })
+  const withoutPrint = makePin({ id: 'pin-2', title: 'NO PRINT' })
+  const bundle = buildPinboardBundle([withPrint, withoutPrint])
+  assert.equal(bundle.pins[0].fingerprint, print)
+  assert.equal('fingerprint' in bundle.pins[1], false)
+  // Legacy pins can still expose the fingerprint stored in their JSON payload.
+  const fromJson = buildPinboardBundle([
+    makePin({
+      id: 'pin-3',
+      json: {
+        kind: 'loupe.report',
+        specimen: { name: '03-forensic-edit.jpg', fingerprint: 'fedcba9876543210' },
+      },
+    }),
+  ])
+  assert.equal(fromJson.pins[0].fingerprint, 'fedcba9876543210')
+})
+
 test('pinboard bundle handles an empty board', () => {
   const bundle = buildPinboardBundle([])
   assert.equal(bundle.count, 0)
