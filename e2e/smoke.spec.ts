@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { expect, test } from '@playwright/test'
 import type { Page } from '@playwright/test'
 
@@ -628,6 +630,100 @@ test('scrubbed JPEG export reports the stripped metadata categories', async ({ p
   await expect(summary).toContainText('IPTC/XMP')
   await expect(summary).toContainText('ORIENTATION')
   await expect(page.locator('.notice')).toContainText('METADATA SCRUBBED')
+})
+
+test('top bar shows the dHash fingerprint readout and copies it in one click', async ({ page }) => {
+  await page.goto('/#specimen=02-color-study.jpg&theme=darkroom')
+  await expect(page.locator('.slide.is-active .slide-name')).toHaveText('02-color-study.jpg')
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
+
+  const fingerprint = page.locator('.meta-fingerprint')
+  await expect(fingerprint).toBeVisible()
+  const value = (await fingerprint.innerText()).trim()
+  expect(value).toMatch(/^[0-9a-f]{16}$/)
+
+  await fingerprint.click()
+  await expect(page.locator('.notice')).toContainText('FINGERPRINT COPIED')
+  const copied = await page.evaluate(() => navigator.clipboard.readText())
+  expect(copied).toBe(value)
+})
+
+test('compare panel shows both dHash fingerprints and a Hamming similarity badge', async ({
+  page,
+}) => {
+  await openCleanSecondSlide(page)
+  await page.keyboard.press('s')
+
+  const panel = page.locator('.compare-panel')
+  await expect(panel).toBeVisible()
+  const values = panel.locator('.compare-fp-value')
+  await expect(values).toHaveCount(2)
+  await expect(values.nth(0)).toHaveText(/^[0-9a-f]{16}$/)
+  await expect(values.nth(1)).toHaveText(/^[0-9a-f]{16}$/)
+
+  const band = panel.locator('.compare-band')
+  await expect(band).toHaveText(/^(Identical|Near-duplicate|Similar|Distinct)$/i)
+  await expect(panel.locator('.compare-sim-meta')).toContainText('bits')
+  await expect(panel.locator('.compare-sim-meta')).toContainText('%')
+})
+
+test('multi-file upload accepts valid images and reports skipped invalid files', async ({ page }) => {
+  await page.goto('/#specimen=02-color-study.jpg&theme=darkroom')
+  await expect(page.locator('.slide')).toHaveCount(3)
+
+  const multiInputs = page.locator('input[type="file"][multiple]')
+  await expect(multiInputs).toHaveCount(2)
+  const trayInput = page.locator('.dropzone input[type="file"]')
+  await expect(trayInput).toHaveAttribute('multiple', '')
+
+  const first = readFileSync(join(process.cwd(), 'public/specimens/02-color-study.jpg'))
+  const second = readFileSync(join(process.cwd(), 'public/specimens/01-camera-exif.jpg'))
+  await trayInput.setInputFiles([
+    { name: 'batch-one.jpg', mimeType: 'image/jpeg', buffer: first },
+    { name: 'batch-two.jpg', mimeType: 'image/jpeg', buffer: second },
+    { name: 'notes.txt', mimeType: 'text/plain', buffer: Buffer.from('not an image') },
+  ])
+
+  await expect(page.locator('.notice')).toContainText('Added 2 images, skipped 1 invalid file')
+  await expect(page.locator('.slide')).toHaveCount(5)
+  await expect(page.locator('.slide-name', { hasText: 'batch-one.jpg' })).toBeVisible()
+  await expect(page.locator('.slide-name', { hasText: 'batch-two.jpg' })).toBeVisible()
+})
+
+test('shortcut sheet and report preview trap focus and restore it to the trigger', async ({
+  page,
+}) => {
+  await openCleanSecondSlide(page)
+
+  const help = page.locator('.help-btn')
+  await help.click()
+  await expect(page.locator('.sheet')).toBeVisible()
+  await expect(page.locator('.sheet-close')).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(page.locator('.sheet-close')).toBeFocused()
+  await page.keyboard.press('Shift+Tab')
+  await expect(page.locator('.sheet-close')).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.sheet')).toHaveCount(0)
+  await expect(help).toBeFocused()
+
+  await pinSwatchAndReport(page)
+  const previewTrigger = page.locator('.pin-bulk-btn', { hasText: 'PREVIEW MD' })
+  await previewTrigger.click()
+
+  const modal = page.locator('.report-preview')
+  await expect(modal).toBeVisible()
+  const close = modal.locator('.sheet-close')
+  await expect(close).toBeFocused()
+
+  await page.keyboard.press('Shift+Tab')
+  await expect(modal.locator('.report-preview-action').last()).toBeFocused()
+  await page.keyboard.press('Tab')
+  await expect(close).toBeFocused()
+
+  await page.keyboard.press('Escape')
+  await expect(modal).toHaveCount(0)
+  await expect(previewTrigger).toBeFocused()
 })
 
 test('Reset workspace confirm clears pins, lenses, theme and open panels', async ({ page }) => {
