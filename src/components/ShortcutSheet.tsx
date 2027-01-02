@@ -1,6 +1,7 @@
-import { useEffect, useRef } from 'react'
+import { useRef } from 'react'
 import { createPortal } from 'react-dom'
 import { SHORTCUT_CATALOG } from '../lib/shortcutCatalog'
+import { useModalFocus } from '../lib/useModalFocus'
 
 interface Props {
   open: boolean
@@ -15,49 +16,14 @@ interface Props {
 export default function ShortcutSheet({ open, onClose }: Props) {
   const sheetRef = useRef<HTMLDivElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
-  const restoreRef = useRef<HTMLElement | null>(null)
 
-  useEffect(() => {
-    if (!open) return
-    restoreRef.current = document.activeElement as HTMLElement | null
-    closeRef.current?.focus()
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' || event.key === '?' || event.key === 'F1') {
-        event.preventDefault()
-        onClose()
-        return
-      }
-      if (event.key !== 'Tab') return
-
-      // Keep Tab inside the dialog: without this the page behind stays reachable
-      // and the sheet stops behaving like a modal at all.
-      const sheet = sheetRef.current
-      if (!sheet) return
-      const focusable = Array.from(
-        sheet.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => !element.hasAttribute('disabled'))
-      if (!focusable.length) return
-
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      restoreRef.current?.focus?.()
-    }
-  }, [open, onClose])
+  useModalFocus({
+    open,
+    onClose,
+    containerRef: sheetRef,
+    initialFocusRef: closeRef,
+    closeKeys: ['?', 'F1'],
+  })
 
   if (!open) return null
 

@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import type { PinCard } from '../lib/types'
 import { copyText, downloadBlob } from '../lib/cards'
 import { buildReportPreview } from '../lib/reportPreview'
+import { useModalFocus } from '../lib/useModalFocus'
 
 interface Props {
   open: boolean
@@ -20,49 +21,17 @@ interface Props {
 export default function ReportPreviewModal({ open, pins, onClose, onNotice }: Props) {
   const panelRef = useRef<HTMLDivElement | null>(null)
   const closeRef = useRef<HTMLButtonElement | null>(null)
-  const restoreRef = useRef<HTMLElement | null>(null)
   const feedbackTimer = useRef<number | null>(null)
   const [feedback, setFeedback] = useState<string | null>(null)
   const preview = useMemo(() => buildReportPreview(pins), [pins])
 
-  useEffect(() => {
-    if (!open) return
-    restoreRef.current = document.activeElement as HTMLElement | null
-    closeRef.current?.focus()
-
-    const onKey = (event: KeyboardEvent) => {
-      if (event.key === 'Escape') {
-        event.preventDefault()
-        event.stopPropagation()
-        onClose()
-        return
-      }
-      if (event.key !== 'Tab') return
-      const panel = panelRef.current
-      if (!panel) return
-      const focusable = Array.from(
-        panel.querySelectorAll<HTMLElement>(
-          'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
-        ),
-      ).filter((element) => !element.hasAttribute('disabled'))
-      if (!focusable.length) return
-      const first = focusable[0]
-      const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
-        event.preventDefault()
-        last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
-        event.preventDefault()
-        first.focus()
-      }
-    }
-
-    window.addEventListener('keydown', onKey)
-    return () => {
-      window.removeEventListener('keydown', onKey)
-      restoreRef.current?.focus?.()
-    }
-  }, [open, onClose])
+  useModalFocus({
+    open,
+    onClose,
+    containerRef: panelRef,
+    initialFocusRef: closeRef,
+    stopEscapePropagation: true,
+  })
 
   useEffect(
     () => () => {
