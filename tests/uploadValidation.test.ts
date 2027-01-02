@@ -4,6 +4,7 @@ import {
   ALLOWED_IMAGE_EXTENSIONS,
   ALLOWED_IMAGE_MIME_TYPES,
   MAX_UPLOAD_BYTES,
+  formatBatchUploadSummary,
   formatLimitMb,
   hasAllowedImageExtension,
   isAllowedImageFile,
@@ -69,6 +70,51 @@ test('validateUploadFile rejects empty files', () => {
   assert.match(
     validateUploadFile({ name: 'photo.png', type: 'image/png', size: 0 }).message ?? '',
     /EMPTY FILE/,
+  )
+})
+
+test('formatBatchUploadSummary reports added images and skipped invalid files', () => {
+  assert.equal(
+    formatBatchUploadSummary({ added: 2, skippedInvalid: 1 }),
+    'Added 2 images, skipped 1 invalid file',
+  )
+  assert.equal(formatBatchUploadSummary({ added: 1 }), 'Added 1 image')
+  assert.equal(formatBatchUploadSummary({ added: 0 }), 'Added 0 images')
+  assert.equal(
+    formatBatchUploadSummary({ added: 0, skippedInvalid: 2 }),
+    'Added 0 images, skipped 2 invalid files',
+  )
+  assert.equal(
+    formatBatchUploadSummary({ added: 5, skippedInvalid: 0 }),
+    'Added 5 images',
+  )
+})
+
+test('formatBatchUploadSummary mentions files skipped past the upload limit', () => {
+  assert.equal(
+    formatBatchUploadSummary({ added: 1, skippedOverLimit: 1 }),
+    'Added 1 image, skipped 1 over the upload limit',
+  )
+  assert.equal(
+    formatBatchUploadSummary({ added: 3, skippedInvalid: 2, skippedOverLimit: 4 }),
+    'Added 3 images, skipped 2 invalid files, skipped 4 over the upload limit',
+  )
+})
+
+test('formatBatchUploadSummary clamps unusable counts', () => {
+  assert.equal(
+    formatBatchUploadSummary({ added: 2, skippedInvalid: -1, skippedOverLimit: Number.NaN }),
+    'Added 2 images',
+  )
+  assert.equal(formatBatchUploadSummary({ added: -3 }), 'Added 0 images')
+  assert.equal(formatBatchUploadSummary({ added: Number.NaN }), 'Added 0 images')
+  assert.equal(
+    formatBatchUploadSummary({ added: 1.9, skippedInvalid: 1.9 }),
+    'Added 1 image, skipped 1 invalid file',
+  )
+  assert.equal(
+    formatBatchUploadSummary({ added: 0, skippedInvalid: 0, skippedOverLimit: 0 }),
+    'Added 0 images',
   )
 })
 
