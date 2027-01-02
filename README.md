@@ -6,8 +6,12 @@ is a React + TypeScript + Vite single-page site.
 
 ## Overview
 
-- Mount a bundled specimen from the slide tray, or upload a local JPEG, PNG or
-  WebP file by picker or drag-and-drop. Uploaded slides can be removed
+- Mount a bundled specimen from the slide tray, or upload local JPEG, PNG or
+  WebP files by picker or drag-and-drop. The picker and drop zone accept
+  multiple files at once: each file is validated, valid images mount as slides,
+  invalid or unreadable files are skipped without aborting the batch, and one
+  concise status line reports the result (for example
+  `Added 2 images, skipped 1 invalid file`). Uploaded slides can be removed
   individually. Rejected files show clear inline error feedback in the drop
   zone while an active drag highlights the drop target.
 - Drag the lens rings across the photograph. Lenses that overlap form a
@@ -52,9 +56,13 @@ is a React + TypeScript + Vite single-page site.
   both plates. The panel offers `Fit`, `1×` and `2×` zoom presets; press `Z` to
   cycle them while the panel is open. The reticle and readout stay synced at
   every zoom level, showing the reticle position, frame size and native pixels
-  for both specimens. Companion selection and fallback live in the pure
-  `src/lib/compareSpecimens.ts` helper, and zoom framing and reticle mapping live
-  in the pure `src/lib/compareZoom.ts` helper.
+  for both specimens. Each plate also shows its 64-bit perceptual dHash
+  fingerprint, and a Hamming similarity badge classifies the pair as
+  `Identical`, `Near-duplicate`, `Similar` or `Distinct` with the differing bit
+  count and matching percentage. Companion selection and fallback live in the
+  pure `src/lib/compareSpecimens.ts` helper, zoom framing and reticle mapping
+  live in the pure `src/lib/compareZoom.ts` helper, and fingerprint hashing and
+  band classification live in the pure `src/lib/imageHash.ts` helper.
 - The top bar `Reset workspace` control uses inline confirmation: the first
   press changes the label to `Confirm reset?`, and the second clears pinned
   cards from `localStorage`, uploaded slides from IndexedDB, mounted lenses and
@@ -67,7 +75,13 @@ is a React + TypeScript + Vite single-page site.
   mode scales bars to the largest bin and shows shadow, midtone, highlight and
   total clipped percentages (`SH` / `MID` / `HI` / `CLIP`), with an accessible
   channel label. The pure `src/lib/luminanceHistogram.ts` helper builds the
-  luminance and per-channel RGBA histograms and cycles the mode.
+  luminance and per-channel RGBA histograms and cycles the mode. The same bar
+  shows the active specimen's `FINGERPRINT`: a deterministic 64-bit perceptual
+  difference hash (dHash) rendered as 16 hex characters. Click the fingerprint
+  value to copy it with `FINGERPRINT COPIED` feedback. The pure
+  `src/lib/imageHash.ts` helper computes the dHash from grayscale or packed RGBA
+  pixels, the Hamming distance and the similarity percentage, and maps distance
+  to the `Identical` / `Near-duplicate` / `Similar` / `Distinct` bands.
 - Printing uses a dedicated print stylesheet: dock, tray, header, stage and
   card action buttons are hidden, and pinned report and swatch cards print as a
   clean two-column sheet with page-break-safe cards.
@@ -142,7 +156,15 @@ pill, stepper and close targets grow to 40–44 px, and lens dragging sets
   board shows an inline imported / skipped count. Imported cards keep their CSS
   and JSON data, persist across reloads, and show a metadata placeholder because
   exported bundles do not carry PNG previews. Import validation lives in
-  `src/lib/pinboardImport.ts`.
+  `src/lib/pinboardImport.ts`. Bundles and stored pins may carry an optional
+  valid specimen `fingerprint`; older bundles without it still import
+  unchanged, and malformed fingerprints are ignored.
+- Cards may carry an optional specimen `fingerprint` (64-bit dHash hex). When
+  present, it appears in the Markdown summary and per-card tables, the HTML
+  report details, a CSV `fingerprint` column and the report JSON
+  (`specimen.fingerprint`), and it is included in exported JSON bundles only
+  when present. Exports without fingerprints stay byte-compatible with the
+  base columns.
 - When cards exist, lens-type filter chips (`ALL` / `ELA` / `CHROMATIC` / `DITHER` /
   `EXIF`) show only matching cards. A search input sits beside the chips and
   filters by specimen name, verdict, hex values and note text; its clear button
@@ -187,7 +209,9 @@ pill, stepper and close targets grow to 40–44 px, and lens dragging sets
   pinned cards, traps focus, and closes with `Escape`, the backdrop or the close
   button while restoring focus to the trigger. The modal and its preview text,
   dated filenames, escaping and empty state are backed by the pure
-  `src/lib/reportPreview.ts` helper.
+  `src/lib/reportPreview.ts` helper. Both this modal and the shortcut sheet use
+  the shared `useModalFocus` hook (`src/lib/useModalFocus.ts`) and the pure
+  focus-cycle helpers in `src/lib/modalFocus.ts`.
 - Cards restored from storage still download as PNG and copy CSS/JSON. On
   individual Chromatic Harvester swatch cards, the `CSS` action copies a
   single-palette `:root` custom-property block and the `JSON` action copies a
@@ -216,6 +240,13 @@ pill, stepper and close targets grow to 40–44 px, and lens dragging sets
 - Up to five uploads can be mounted at once. When the tray is full, the upload
   control shows the limit and rejects another file with a status message;
   remove an uploaded slide to make room.
+- The file picker and drop zone accept multiple files at once (`multiple`
+  attribute). Each file is checked by `validateUploadFile`; valid images are
+  decoded one at a time and mounted safely, while invalid, oversized or
+  unreadable files are skipped without aborting the batch. `formatBatchUploadSummary`
+  in `src/lib/uploadValidation.ts` builds the concise status line, such as
+  `Added 2 images, skipped 1 invalid file` or a note about files past the upload
+  limit.
 - Upload validation lives in the pure `src/lib/uploadValidation.ts` helper. It
   checks allowed image MIME types and extensions (JPEG, PNG, WebP) and the
   40 MB limit before a file reaches the decoder. The same helper runs for the
@@ -260,8 +291,11 @@ repeated key labels, blank descriptions or labels, missing required hotkeys and
 unknown bindings; unit tests run the audit so the sheet cannot drift from the
 app bindings.
 
-The shortcut sheet is a modal dialog: focus stays inside it, and closing it
-returns focus to the control you used before. Slide shortcuts are ignored while
+The shortcut sheet and the report preview modal are accessible modal dialogs.
+The shared `useModalFocus` hook saves the trigger element on open, moves focus
+to the first control, keeps `Tab` / `Shift+Tab` cycling inside the dialog with
+the pure `focusWrapIndex` helper in `src/lib/modalFocus.ts`, and restores focus
+to the control you used before when the dialog closes. Slide shortcuts are ignored while
 typing in an input or while the shortcut sheet or another modal dialog is open.
 Arrow-key nudges move the active lens in 0.01 steps (`Shift` uses 0.04) and
 are clamped to the `sourceRectOf` bounds, so the lens glass stays inside the
@@ -315,8 +349,10 @@ npm run preview   # preview the production build
 npm run specimens # re-generate the bundled specimen images
 ```
 
-`npm test` runs 288 unit tests with `node --test` across image size parsing,
-compound geometry, optics core maths, upload storage, report JSON, theme token
+`npm test` runs 317 unit tests with `node --test` across image size parsing,
+compound geometry, optics core maths, upload storage, perceptual dHash hashing
+and Hamming similarity bands, modal focus-cycle helpers, batch upload summary
+formatting, fingerprint report exports, report JSON, theme token
 contrast, metadata, request guards, pinboard bulk exports, pinboard JSON bundle
 import validation, pinboard search and lens-type filters, pinboard sort and
 reorder helpers, pin notes persistence and search inclusion, standalone HTML
@@ -352,6 +388,9 @@ search / sorting, pinboard reorder buttons and saved Manual order, report card
 forensics severity badges, the `ReportPreviewModal`, HTML and CSV export
 downloads, Markdown `COPY MD` / `EXPORT MD` actions, the luminance histogram
 readout and `H` channel toggle, the scrubbed-export metadata diff summary, the
+dHash fingerprint readout and one-click copy, compare-panel fingerprints and
+similarity bands, multi-file batch upload validation and summary, modal focus
+trapping and restoration for the shortcut sheet and report preview, the
 `Reset workspace` confirmation flow, pinboard lens-type filter chips, the
 pinboard Undo banner, URL hash deep-linking, and pinboard persistence across
 reload.
