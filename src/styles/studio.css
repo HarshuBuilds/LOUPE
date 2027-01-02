@@ -940,6 +940,28 @@ html[data-theme='daylight'] .ruler--left {
   color: var(--accent);
 }
 
+.meta-fingerprint {
+  padding: 1px 5px;
+  font-family: var(--mono);
+  font-size: inherit;
+  letter-spacing: 0.04em;
+  color: var(--ink);
+  background: rgba(0, 0, 0, 0.22);
+  border: 1px solid var(--border);
+  border-radius: 2px;
+  cursor: pointer;
+}
+
+.meta-fingerprint:hover {
+  color: var(--accent);
+  border-color: var(--border-hi);
+}
+
+.meta-fingerprint.is-copied {
+  color: var(--amber);
+  border-color: var(--amber);
+}
+
 .metadata-list {
   margin: 0;
   display: flex;
@@ -2077,6 +2099,39 @@ html[data-theme='daylight'] .dock-hint {
 }
 
 .compare-meta-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+
+.compare-fingerprints {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 8px;
+  letter-spacing: 0.04em;
+  color: var(--muted);
+}
+
+.compare-fp-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  min-width: 0;
+}
+
+.compare-fp-label {
+  flex: none;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.compare-fp-value {
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

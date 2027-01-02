@@ -1,4 +1,5 @@
 import { summarizeExif } from './exif'
+import { computeDHash } from './imageHash'
 import type { ExifSummary } from './exif'
 import {
   MAX_WORKING_EDGE,
@@ -205,6 +206,7 @@ async function assemble(input: AssembleInput): Promise<Specimen> {
     work: prepared.canvas,
     source: prepared.source,
     lum: prepared.lum,
+    fingerprint: computeDHash(prepared.lum, prepared.w, prepared.h),
     exif: prepared.exif.rows,
     tagCount: prepared.exif.tagCount,
     gps: prepared.exif.gps,

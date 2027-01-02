@@ -122,6 +122,21 @@ export default function ComparePanel({
         </span>
       </div>
 
+      <div className="compare-fingerprints mono">
+        <div className="compare-fp-row">
+          <span className="compare-fp-label">ACTIVE dHASH</span>
+          <span className="compare-fp-value" title={active.fingerprint ?? undefined}>
+            {active.fingerprint ?? '—'}
+          </span>
+        </div>
+        <div className="compare-fp-row">
+          <span className="compare-fp-label">COMPANION dHASH</span>
+          <span className="compare-fp-value" title={companion.fingerprint ?? undefined}>
+            {companion.fingerprint ?? '—'}
+          </span>
+        </div>
+      </div>
+
       <div className="compare-zoom" role="group" aria-label="Compare zoom preset">
         {COMPARE_ZOOM_PRESETS.map((preset) => {
           const selected = preset.id === zoom

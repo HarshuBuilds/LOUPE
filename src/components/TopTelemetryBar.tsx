@@ -41,8 +41,10 @@ export default function TopTelemetryBar({
   onCycleHistogram,
 }: Props) {
   const [linkFeedback, setLinkFeedback] = useState<'copied' | 'failed' | null>(null)
+  const [fingerprintCopied, setFingerprintCopied] = useState(false)
   const [confirmReset, setConfirmReset] = useState(false)
   const feedbackTimer = useRef<number | null>(null)
+  const fingerprintTimer = useRef<number | null>(null)
 
   useEffect(() => {
     if (!confirmReset) return
@@ -53,9 +55,21 @@ export default function TopTelemetryBar({
   useEffect(
     () => () => {
       if (feedbackTimer.current !== null) window.clearTimeout(feedbackTimer.current)
+      if (fingerprintTimer.current !== null) window.clearTimeout(fingerprintTimer.current)
     },
     [],
   )
+
+  const copyFingerprint = () => {
+    if (!specimen?.fingerprint) return
+    const value = specimen.fingerprint
+    void copyText(value).then((ok) => {
+      setFingerprintCopied(ok)
+      onNotice(ok ? 'FINGERPRINT COPIED' : 'CLIPBOARD BLOCKED')
+      if (fingerprintTimer.current !== null) window.clearTimeout(fingerprintTimer.current)
+      fingerprintTimer.current = window.setTimeout(() => setFingerprintCopied(false), 1600)
+    })
+  }
 
   const copyLink = () => {
     if (!shareUrl) {
@@ -121,6 +135,23 @@ export default function TopTelemetryBar({
               <span className="meta-key">PROCESSING</span>
               <span className="meta-value mono">{telemetry?.processing ?? '—'}</span>
             </span>
+            {specimen.fingerprint ? (
+              <>
+                <span className="meta-sep" aria-hidden="true" />
+                <span className="meta-item">
+                  <span className="meta-key">FINGERPRINT</span>
+                  <button
+                    type="button"
+                    className={`meta-fingerprint mono${fingerprintCopied ? ' is-copied' : ''}`}
+                    onClick={copyFingerprint}
+                    aria-label={`Copy dHash fingerprint ${specimen.fingerprint} of ${specimen.filename}`}
+                    title="Copy 64-bit dHash fingerprint"
+                  >
+                    {fingerprintCopied ? 'COPIED' : specimen.fingerprint}
+                  </button>
+                </span>
+              </>
+            ) : null}
             <span className="meta-sep" aria-hidden="true" />
             <span className="meta-item meta-item--wide">
               <span className="meta-key">EXPOSURE</span>

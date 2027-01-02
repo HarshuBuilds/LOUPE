@@ -92,6 +92,8 @@ export interface Specimen {
   h: number
   work: HTMLCanvasElement
   lum: Uint8Array
+  /** 64-bit dHash hex fingerprint of the working pixels. */
+  fingerprint?: string
   exif: ExifEntry[]
   tagCount: number
   gps: { lat: number; lon: number } | null
